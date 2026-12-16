@@ -32,13 +32,34 @@ button,select,input{font:inherit;color:inherit}
 .btn:hover{background:var(--p2)}
 .btn.on{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
 .parts{display:grid;gap:10px}
-.part{background:var(--p);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 12px;align-items:center;border:1px solid transparent}
+.part{background:var(--p);border-radius:12px;border:1px solid transparent}
 .part.err{border-color:var(--pink)}
 .part.warn{border-color:var(--pk2)}
-.part label{font-weight:600;font-size:15px}
-.part select{width:100%;min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:6px 8px}
-.part .spec{grid-column:2;font-size:13px;color:var(--mut)}
-@media(max-width:480px){.part{grid-template-columns:minmax(0,1fr)}.part .spec{grid-column:1}}
+.part.open{background:var(--p2)}
+.ph{width:100%;display:grid;grid-template-columns:7.2em minmax(0,1fr) 20px;gap:2px 12px;align-items:center;text-align:left;background:none;border:0;padding:12px 14px;min-height:56px;cursor:pointer;border-radius:12px}
+.ph .pl{font-weight:600;font-size:15px;grid-row:1/3}
+.ph .pn{font-size:16px}
+.ph .spec{grid-column:2;font-size:13px;color:var(--mut)}
+.ph .chev{grid-column:3;grid-row:1/3;width:10px;height:10px;border-right:2px solid var(--sky);border-bottom:2px solid var(--sky);transform:rotate(45deg);justify-self:center}
+.part.open .chev{transform:rotate(225deg)}
+.pp{padding:0 14px 14px}
+.lv{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.lvl{flex:none;width:24px;height:24px;border-radius:50%;background:var(--bg);color:var(--mut);font-size:13px;display:grid;place-items:center;margin-top:10px}
+.chs{display:flex;flex-wrap:wrap;gap:6px}
+.ch{min-height:44px;padding:6px 12px;border-radius:99px;border:1px solid var(--ln);background:var(--bg);cursor:pointer;font-size:15px}
+.ch small{color:var(--mut);font-size:13px;margin-left:4px;white-space:nowrap}
+.ch.on{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}.ch.on small{color:#0a2540}
+.ch.dim{opacity:.5}
+.pls{display:grid;gap:6px;max-height:420px;overflow-y:auto;padding-right:2px}
+.pi{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);cursor:pointer;min-height:44px}
+.pi:hover{border-color:var(--sky)}
+.pi b{font-weight:600}
+.pi span{font-size:13px;color:var(--mut)}
+.pi em{font-style:normal;font-size:13px;color:var(--pink);font-weight:600}
+.pi em.cur{color:var(--sky)}
+.pi.on{border-color:var(--sky);box-shadow:inset 3px 0 0 var(--sky)}
+.pi.no{opacity:.6}
+@media(max-width:480px){.ph{grid-template-columns:minmax(0,1fr) 20px}.ph .pl{grid-row:auto}.ph .spec{grid-column:1}.ph .chev{grid-column:2;grid-row:1/4}}
 .pic{background:var(--p);border-radius:16px;padding:12px}
 .pic svg{width:100%;height:auto;display:block}
 .vt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
@@ -592,79 +613,108 @@ function check(b){
 
 // ---------- RENDER: PICKERS ----------
 const parts=$('parts');
-// Sub-categories for each picker: [label, test, sort]
+// Picker tree: [top level, sub-category, test]
 const GROUPS={
   cpu:[
-    ['AMD Ryzen 9000 · AM5 (newest)',c=>c.s=='AM5'&&/ 9\d{3}/.test(c.n)],
-    ['AMD Ryzen 7000 / 8000G · AM5',c=>c.s=='AM5'&&!/ 9\d{3}/.test(c.n)],
-    ['AMD Ryzen 5000 · AM4 (older)',c=>c.s=='AM4'],
-    ['Intel Core Ultra 200 · LGA1851 (newest)',c=>c.s=='LGA1851'],
-    ['Intel Core 14th gen · LGA1700',c=>c.s=='LGA1700'&&/-14/.test(c.n)],
-    ['Intel Core 12th / 13th gen · LGA1700',c=>c.s=='LGA1700'&&!/-14/.test(c.n)]
+    ['AMD','Ryzen 9000 · AM5 (newest)',c=>c.s=='AM5'&&/ 9\d{3}/.test(c.n)],
+    ['AMD','Ryzen 7000 / 8000G · AM5',c=>c.s=='AM5'],
+    ['AMD','Ryzen 5000 · AM4 (older)',c=>c.s=='AM4'],
+    ['Intel','Core Ultra 200 · LGA1851 (newest)',c=>c.s=='LGA1851'],
+    ['Intel','Core 14th gen · LGA1700',c=>c.s=='LGA1700'&&/-14/.test(c.n)],
+    ['Intel','Core 12th / 13th gen · LGA1700',c=>c.s=='LGA1700']
   ],
   gpu:[
-    ['NVIDIA GeForce RTX 50 series',g=>/RTX 50/.test(g.n)],
-    ['NVIDIA GeForce RTX 40 series',g=>/RTX 40/.test(g.n)],
-    ['NVIDIA older (RTX 30, GTX 16)',g=>/RTX 30|GTX/.test(g.n)],
-    ['AMD Radeon RX 9000 series',g=>/RX 90/.test(g.n)],
-    ['AMD Radeon RX 7000 series',g=>/RX 7/.test(g.n)],
-    ['AMD older (RX 6000)',g=>/RX 6/.test(g.n)],
-    ['Intel Arc',g=>g.b=='Intel']
+    ['NVIDIA','RTX 50 series',g=>/RTX 50/.test(g.n)],
+    ['NVIDIA','RTX 40 series',g=>/RTX 40/.test(g.n)],
+    ['NVIDIA','Older (RTX 30, GTX 16)',g=>g.b=='NVIDIA'],
+    ['AMD','RX 9000 series',g=>/RX 90/.test(g.n)],
+    ['AMD','RX 7000 series',g=>/RX 7/.test(g.n)],
+    ['AMD','Older (RX 6000)',g=>g.b=='AMD'],
+    ['Intel','Arc B series',g=>/Arc B/.test(g.n)],
+    ['Intel','Arc A series',g=>g.b=='Intel']
   ],
   mb:['AM5','AM4','LGA1851','LGA1700'].flatMap(s=>[
-    [`${s} · high-end (${s=='AM5'?'X870E / X870':s.startsWith('LGA')?'Z-series':'X-series'})`,b=>b.s==s&&/^[XZ]/.test(b.ch)],
-    [`${s} · mainstream (B-series)`,b=>b.s==s&&/^B/.test(b.ch)],
-    [`${s} · budget (${s=='AM5'?'A620':s=='AM4'?'A520':'H610'})`,b=>b.s==s&&/^[AH]/.test(b.ch)]
+    [s,`High-end (${s=='AM5'?'X870E / X870':'Z-series'})`,b=>b.s==s&&/^[XZ]/.test(b.ch)],
+    [s,'Mainstream (B-series)',b=>b.s==s&&/^B/.test(b.ch)],
+    [s,`Budget (${s=='AM5'?'A620':s=='AM4'?'A520':'H610'})`,b=>b.s==s]
   ]),
   ram:[
-    ['DDR5 · 16 GB',r=>r.t=='DDR5'&&r.cap*r.k<=16],
-    ['DDR5 · 32 GB',r=>r.t=='DDR5'&&r.cap*r.k==32],
-    ['DDR5 · 48 to 64 GB',r=>r.t=='DDR5'&&r.cap*r.k>32&&r.cap*r.k<=64],
-    ['DDR5 · 96 GB and up',r=>r.t=='DDR5'&&r.cap*r.k>64],
-    ['DDR4 (AM4 and some LGA1700 boards)',r=>r.t=='DDR4']
+    ['DDR5','16 GB',r=>r.t=='DDR5'&&r.cap*r.k<=16],
+    ['DDR5','32 GB',r=>r.t=='DDR5'&&r.cap*r.k==32],
+    ['DDR5','48 to 64 GB',r=>r.t=='DDR5'&&r.cap*r.k<=64],
+    ['DDR5','96 GB and up',r=>r.t=='DDR5'],
+    ['DDR4','8 to 16 GB',r=>r.t=='DDR4'&&r.cap*r.k<=16],
+    ['DDR4','32 GB and up',r=>r.t=='DDR4']
   ],
   d:[
-    ['NVMe Gen 5 (fastest)',d=>d.gen==5],
-    ['NVMe Gen 4',d=>d.gen==4],
-    ['NVMe Gen 3',d=>d.gen==3],
-    ['SATA SSD (2.5")',d=>d.t=='sata'],
-    ['Hard drives (3.5")',d=>d.t=='hdd']
+    ['NVMe SSD','Gen 5 (fastest)',d=>d.gen==5],
+    ['NVMe SSD','Gen 4',d=>d.gen==4],
+    ['NVMe SSD','Gen 3',d=>d.gen==3],
+    ['SATA SSD','2.5" SATA',d=>d.t=='sata'],
+    ['Hard drive','3.5" HDD',d=>d.t=='hdd']
   ],
   psu:[
-    ['Up to 650 W',p=>p.ff=='ATX'&&p.w<=650],
-    ['750 to 850 W',p=>p.ff=='ATX'&&p.w>650&&p.w<=850],
-    ['1000 W and up',p=>p.ff=='ATX'&&p.w>850],
-    ['SFX (small cases)',p=>p.ff=='SFX']
+    ['ATX','Up to 650 W',p=>p.ff=='ATX'&&p.w<=650],
+    ['ATX','750 to 850 W',p=>p.ff=='ATX'&&p.w<=850],
+    ['ATX','1000 W and up',p=>p.ff=='ATX'],
+    ['SFX (small cases)','SFX',p=>p.ff=='SFX']
   ],
   cool:[
-    ['Boxed and low profile',k=>k.t=='box'||(k.t=='air'&&k.h<100)],
-    ['Air · single tower',k=>k.t=='air'&&k.h>=100&&k.cap<240],
-    ['Air · dual tower',k=>k.t=='air'&&k.h>=100&&k.cap>=240],
-    ['Liquid AIO · 240 / 280 mm',k=>k.t=='aio'&&k.rad<360],
-    ['Liquid AIO · 360 mm',k=>k.t=='aio'&&k.rad==360]
+    ['Air','Boxed and low profile',k=>k.t=='box'||(k.t=='air'&&k.h<100)],
+    ['Air','Single tower',k=>k.t=='air'&&k.cap<240],
+    ['Air','Dual tower',k=>k.t=='air'],
+    ['Liquid (AIO)','240 / 280 mm',k=>k.t=='aio'&&k.rad<360],
+    ['Liquid (AIO)','360 mm',k=>k.t=='aio']
   ],
   case:[
-    ['ATX mid-towers',c=>c.ff.includes('ATX')],
-    ['Micro-ATX',c=>!c.ff.includes('ATX')&&c.ff.includes('mATX')],
-    ['Mini-ITX (small form factor)',c=>c.ff.length==1]
+    ['ATX mid-tower','ATX',c=>c.ff.includes('ATX')],
+    ['Micro-ATX','Micro-ATX',c=>c.ff.includes('mATX')],
+    ['Mini-ITX','Mini-ITX',c=>true]
   ]
 };
 const SORT={cpu:(x,y)=>y.mc+y.g-x.mc-x.g,gpu:(x,y)=>y.g-x.g,mb:(x,y)=>y.vrm-x.vrm||y.m2-x.m2,ram:(x,y)=>y.sp-x.sp,d:(x,y)=>y.r-x.r||y.cap-x.cap,psu:(x,y)=>x.w-y.w,cool:(x,y)=>x.cap-y.cap,case:(x,y)=>x.air-y.air||y.gl-x.gl};
-function grp(cat){
-  const k=cat.k=='d1'||cat.k=='d2'?'d':cat.k;
+// tree: [{top, subs:[{sub, items}]}]
+function tree(cat){
+  const k=cat.k=='d1'||cat.k=='d2'?'d':cat.k,used=new Set(),out=[];
   const list=cat.list.filter(x=>x.id!='none');
-  let h=cat.k=='d2'?o(DRIVES[0]):'';
-  if(cat.k=='gpu')h=o(GPUS[0]);
-  const used=new Set();
-  GROUPS[k].forEach(([lab,f])=>{const it=list.filter(x=>!used.has(x)&&f(x)).sort(SORT[k]);it.forEach(x=>used.add(x));if(it.length)h+=`<optgroup label="${esc(lab)} (${it.length})">${it.map(o).join('')}</optgroup>`});
-  const rest=list.filter(x=>!used.has(x));if(rest.length)h+=`<optgroup label="Other">${rest.map(o).join('')}</optgroup>`;
-  return h;
+  GROUPS[k].forEach(([top,sub,f])=>{const it=list.filter(x=>!used.has(x)&&f(x)).sort(SORT[k]);it.forEach(x=>used.add(x));if(!it.length)return;
+    let t=out.find(x=>x.top==top);if(!t)out.push(t={top,subs:[]});t.subs.push({sub,items:it})});
+  return out;
 }
-function o(x){return `<option value="${x.id}">${esc(x.n)}</option>`}
-parts.innerHTML=CATS.map(c=>`<div class="part" id="p-${c.k}"><label for="s-${c.k}">${c.l}</label><select id="s-${c.k}">${grp(c)}</select><div class="spec" id="sp-${c.k}"></div></div>`).join('');
-CATS.forEach(c=>$('s-'+c.k).addEventListener('change',ev=>{S.p[c.k]=ev.target.value;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render()}));
+const TREES={};CATS.forEach(c=>TREES[c.k]=tree(c));
+const UI={open:null,top:{},sub:{}};
+// does picking part x for slot k add errors to the build?
+function clash(k,x){const cur=new Set(check(B()).E.map(e=>e[0]));const keep=S.p[k];S.p[k]=x.id;const e=check(B()).E.find(e=>!cur.has(e[0]));S.p[k]=keep;return e?e[0]:''}
+const fits=(k,x)=>!clash(k,x);
+function locate(k,id){for(const t of TREES[k])for(const s of t.subs)if(s.items.some(x=>x.id==id))return [t.top,s.sub];return [TREES[k][0].top,TREES[k][0].subs[0].sub]}
+parts.innerHTML=CATS.map(c=>`<div class="part" id="p-${c.k}"><button class="ph" id="h-${c.k}" aria-expanded="false" aria-controls="pp-${c.k}"><span class="pl">${c.l}</span><span class="pn" id="n-${c.k}"></span><span class="spec" id="sp-${c.k}"></span><span class="chev" aria-hidden="true"></span></button><div class="pp" id="pp-${c.k}" hidden></div></div>`).join('');
+function pick(k,id){S.p[k]=id;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));UI.open=null;render();const h=$('h-'+k);h.focus({preventScroll:true})}
+function drawPanel(k){
+  const cat=CATS.find(c=>c.k==k),T=TREES[k],pp=$('pp-'+k);
+  const top=UI.top[k],t=T.find(x=>x.top==top)||T[0],sub=t.subs.find(x=>x.sub==UI.sub[k])||t.subs[0];
+  const fitN=items=>items.filter(x=>fits(k,x)).length;
+  let h='';
+  const none=(k=='gpu'||k=='d2')?cat.list[0]:null;
+  if(T.length>1)h+=`<div class="lv"><span class="lvl">1</span><div class="chs">${T.map(x=>{const all=x.subs.flatMap(s=>s.items),n=fitN(all);return `<button class="ch${x==t?' on':''}${n?'':' dim'}" data-top="${esc(x.top)}">${esc(x.top)} <small>${n?all.length:'won\'t fit'}</small></button>`}).join('')}</div></div>`;
+  if(t.subs.length>1)h+=`<div class="lv"><span class="lvl">${T.length>1?2:1}</span><div class="chs">${t.subs.map(s=>{const n=fitN(s.items);return `<button class="ch${s==sub?' on':''}${n?'':' dim'}" data-sub="${esc(s.sub)}">${esc(s.sub)} <small>${n?s.items.length:'won\'t fit'}</small></button>`}).join('')}</div></div>`;
+  const items=(none?[none]:[]).concat(sub.items);
+  h+=`<div class="pls">${items.map(x=>{const c=x.id=='none'?'':clash(k,x),f=!c,on=S.p[k]==x.id;return `<button class="pi${on?' on':''}${f?'':' no'}" data-id="${x.id}"><b>${esc(x.n)}</b><span>${esc(cat.spec(x))}</span>${f?'':`<em>${esc(c)}</em>`}${on?'<em class="cur">Selected</em>':''}</button>`}).join('')}</div>`;
+  pp.innerHTML=h;
+}
+function openPart(k){
+  const was=UI.open;UI.open=was==k?null:k;
+  CATS.forEach(c=>{const o=UI.open==c.k;$('pp-'+c.k).hidden=!o;$('h-'+c.k).setAttribute('aria-expanded',o);$('p-'+c.k).classList.toggle('open',o)});
+  if(UI.open){const [t,s]=locate(k,S.p[k]);UI.top[k]=t;UI.sub[k]=s;drawPanel(k)}
+}
+parts.addEventListener('click',ev=>{
+  const h=ev.target.closest('.ph');if(h){openPart(h.id.slice(2));return}
+  const p=ev.target.closest('.pp');if(!p)return;const k=p.id.slice(3),b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.top){UI.top[k]=b.dataset.top;UI.sub[k]=null;drawPanel(k)}
+  else if(b.dataset.sub){UI.sub[k]=b.dataset.sub;drawPanel(k)}
+  else if(b.dataset.id)pick(k,b.dataset.id);
+});
 $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="btn" data-i="${i}">${p.n}</button>`).join('');
-$('presets').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const p=PRESETS[+t.dataset.i];S.p={...p.p};S.res=p.res;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x==t));render()});
+$('presets').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const p=PRESETS[+t.dataset.i];S.p={...p.p};UI.open=null;S.res=p.res;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x==t));render()});
 $('res').innerHTML=Object.keys(RES).map(k=>`<button data-r="${k}">${RES[k].l}</button>`).join('');
 $('pst').innerHTML=Object.keys(PST).map(k=>`<button data-p="${k}">${k}</button>`).join('');
 $('res').addEventListener('click',ev=>{const t=ev.target.closest('button');if(t){S.res=+t.dataset.r;render()}});
@@ -922,7 +972,7 @@ function fmtT(sec){return sec<90?`${r0(sec)} s`:sec<5400?`${(sec/60).toFixed(sec
 function render(){
   save();
   const b=B();
-  CATS.forEach(c=>{$('s-'+c.k).value=S.p[c.k]||b[c.k].id;$('sp-'+c.k).textContent=c.spec(b[c.k])});
+  CATS.forEach(c=>{$('n-'+c.k).textContent=b[c.k].n;$('sp-'+c.k).textContent=c.spec(b[c.k]);$('pp-'+c.k).hidden=UI.open!=c.k;$('h-'+c.k).setAttribute('aria-expanded',UI.open==c.k);$('p-'+c.k).classList.toggle('open',UI.open==c.k)});
   const R=check(b);
   CATS.forEach(c=>{const el=$('p-'+c.k);el.classList.toggle('err',R.bad[c.k]=='err');el.classList.toggle('warn',R.bad[c.k]=='warn')});
   drawRig(b,R.bad);
