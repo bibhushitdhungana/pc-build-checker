@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PC build checker</title>
-<meta name="claude:search" content="An interactive PC part picker that checks whether CPU, motherboard, RAM, graphics card, storage, power supply, cooler and case work together, and flags errors and warnings live. It estimates game FPS ranges for GTA 5, RDR2, Cyberpunk 2077 and other titles by resolution and preset, plus Blender rendering, video editing, streaming, local AI, temperatures, power draw, noise and bottlenecks. Dark blue builder with a live drawing of the PC case. Similar to a part picker, bottleneck calculator or FPS estimator.">
+<meta name="claude:search" content="An interactive PC part picker that checks whether CPU, motherboard, RAM, graphics card, storage, power supply, cooler and case work together, and flags errors and warnings live. It estimates game FPS ranges for GTA 5, RDR2, Cyberpunk 2077 and other titles by resolution and preset, plus Blender rendering, video editing, streaming, local AI, temperatures, power draw, noise and bottlenecks. Dark blue builder with a live 3D model of the PC that assembles as parts are picked. Similar to a part picker, bottleneck calculator or FPS estimator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -41,6 +41,13 @@ button,select,input{font:inherit;color:inherit}
 @media(max-width:480px){.part{grid-template-columns:minmax(0,1fr)}.part .spec{grid-column:1}}
 .pic{background:var(--p);border-radius:16px;padding:12px}
 .pic svg{width:100%;height:auto;display:block}
+.vt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+#v3{position:relative;width:100%;aspect-ratio:1/1.02;max-height:78vh;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#163f68,#0a2540 70%)}
+#v3[hidden],#rig[hidden],.vt [hidden]{display:none}
+#c3{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#labs{position:absolute;inset:0;pointer-events:none}
+#labs span{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;white-space:nowrap;background:rgba(10,37,64,.82);border:1px solid #24507c;padding:2px 8px;border-radius:99px}
+#labs span.e{border-color:var(--pink);color:var(--pink)}#labs span.w{border-color:var(--pk2)}
 .verdict{display:flex;gap:12px;align-items:center;margin:14px 0 8px;flex-wrap:wrap}
 .big{font-size:clamp(26px,3vw,34px);font-weight:300;line-height:1.1}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -111,7 +118,7 @@ ul.issues b{display:block}
 <div class="top">
 <div class="parts" id="parts"></div>
 <div>
-<div class="pic"><svg id="rig" viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
+<div class="pic"><div class="vt"><div class="seg" id="vmode" role="group" aria-label="View"><button data-v="3d" class="on">3D</button><button data-v="2d">Plan</button></div><button class="btn" id="assemble">Assemble again</button><span class="sm mut" id="v3hint">Drag to turn, scroll or pinch to zoom</span></div><div id="v3"><canvas id="c3" aria-label="3D model of the chosen PC build"></canvas><div id="labs"></div></div><svg id="rig" hidden viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
 <div class="verdict"><div class="big" id="vtitle"></div><div class="chips" id="vchips"></div></div>
 <ul class="issues" id="issues"></ul>
 <p style="margin-top:12px"><button class="btn" id="copy">Copy build summary</button><span class="copied" id="copied"></span></p>
@@ -160,6 +167,8 @@ ul.issues b{display:block}
 </div>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
 // ---------- DATA ----------
@@ -666,6 +675,184 @@ function drawRig(b,bad){
   $('rig').innerHTML=s;
 }
 
+// ---------- 3D VIEW ----------
+const V3=(()=>{
+  const T=window.THREE,wrap=$('v3'),cv=$('c3'),labs=$('labs');
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ok=!!(T&&T.OrbitControls);
+  let ren,scene,cam,ctl,last={},groups={},drops={},labels=[],mode='3d',framed='';
+  const setMode=m=>{mode=ok?m:'2d';wrap.hidden=mode!='3d';$('rig').toggleAttribute('hidden',mode=='3d');if(!ok)$('vmode').hidden=true;$('assemble').hidden=mode!='3d';$('v3hint').hidden=mode!='3d';
+    $('vmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==mode));if(mode=='3d')resize()};
+  $('vmode').addEventListener('click',e=>{const t=e.target.closest('button');if(t)setMode(t.dataset.v)});
+  if(ok){try{
+    ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+    ren.setPixelRatio(Math.min(2,devicePixelRatio||1));
+    scene=new T.Scene();
+    cam=new T.PerspectiveCamera(38,1,10,5000);
+    cam.position.set(920,560,360);
+    ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=350;ctl.maxDistance=1800;ctl.maxPolarAngle=Math.PI*.62;
+    ctl.autoRotate=!RM;ctl.autoRotateSpeed=.6;ctl.addEventListener('start',()=>{ctl.autoRotate=false});
+    scene.add(new T.HemisphereLight(0xe6f4ff,0x1a3a5a,1.05));
+    const d1=new T.DirectionalLight(0xffffff,1.1);d1.position.set(800,900,300);scene.add(d1);
+    const d2=new T.DirectionalLight(0x8fd3ff,.35);d2.position.set(-500,300,-600);scene.add(d2);
+    const floor=new T.Mesh(new T.CircleGeometry(520,48),new T.MeshBasicMaterial({color:0x061a2e,transparent:true,opacity:.55}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;scene.add(floor);
+  }catch(e){ok=false}}
+  // materials
+  const M=ok?{
+    frame:new T.MeshStandardMaterial({color:0x13293f,metalness:.5,roughness:.55}),
+    panel:new T.MeshStandardMaterial({color:0x0e2136,metalness:.3,roughness:.8}),
+    glass:new T.MeshStandardMaterial({color:0x8fd3ff,transparent:true,opacity:.07,depthWrite:false}),
+    mesh:new T.MeshStandardMaterial({color:0x2a5580,metalness:.2,roughness:.9,transparent:true,opacity:.35,depthWrite:false}),
+    shr:new T.MeshStandardMaterial({color:0x13293f,metalness:.4,roughness:.6,transparent:true,opacity:.45,depthWrite:false}),
+    pcb:new T.MeshStandardMaterial({color:0x123a63,metalness:.2,roughness:.7}),
+    pcbD:new T.MeshStandardMaterial({color:0x0b2238,roughness:.8}),
+    metal:new T.MeshStandardMaterial({color:0xc9d8e6,metalness:.85,roughness:.3}),
+    alu:new T.MeshStandardMaterial({color:0x9fb3c6,metalness:.8,roughness:.35}),
+    dark:new T.MeshStandardMaterial({color:0x1a2633,metalness:.4,roughness:.6}),
+    shroud:new T.MeshStandardMaterial({color:0x222f3d,metalness:.5,roughness:.45}),
+    fan:new T.MeshStandardMaterial({color:0x0c1824,roughness:.9}),
+    ring:new T.MeshStandardMaterial({color:0x8fd3ff,emissive:0x2a6f99,roughness:.4}),
+    ram:new T.MeshStandardMaterial({color:0x2b3d52,metalness:.6,roughness:.4}),
+    rgb:new T.MeshStandardMaterial({color:0x8fd3ff,emissive:0x8fd3ff,emissiveIntensity:.7}),
+    hdd:new T.MeshStandardMaterial({color:0x8696a7,metalness:.7,roughness:.4}),
+    tube:new T.MeshStandardMaterial({color:0x101a24,roughness:.7}),
+    edge:new T.LineBasicMaterial({color:0x3a6a98}),edgeE:new T.LineBasicMaterial({color:0xff5c8a}),edgeW:new T.LineBasicMaterial({color:0xffb3c7}),
+    err:new T.MeshStandardMaterial({color:0xff5c8a,emissive:0xff5c8a,emissiveIntensity:.45,transparent:true,opacity:.9}),
+    warn:new T.MeshStandardMaterial({color:0x4a3550,emissive:0xff7aa0,emissiveIntensity:.22,roughness:.6})
+  }:{};
+  const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o};
+  const cyl=(r,h,m,x,y,z,ax)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,h,28),m);o.position.set(x,y,z);if(ax=='x')o.rotation.z=Math.PI/2;if(ax=='z')o.rotation.x=Math.PI/2;return o};
+  // fan: dark disc + glowing ring, facing axis ax
+  const fan=(r,x,y,z,ax)=>{const g=new T.Group();g.add(cyl(r,6,M.fan,0,0,0,ax));const t=new T.Mesh(new T.TorusGeometry(r-2,2.2,8,40),M.ring);if(ax=='x')t.rotation.y=Math.PI/2;if(ax=='y')t.rotation.x=Math.PI/2;g.add(t);g.add(cyl(r*.32,8,M.dark,0,0,0,ax));g.position.set(x,y,z);return g};
+  const edges=(o,st)=>{const lm=st=='err'?M.edgeE:st?M.edgeW:M.edge;o.traverse(c=>{if(c.isMesh&&c.geometry.type=='BoxGeometry'&&!c.userData.noEdge){c.add(new T.LineSegments(new T.EdgesGeometry(c.geometry),lm))}});return o};
+  const tint=(g,st)=>{if(!st)return g;g.traverse(c=>{if(c.isMesh&&!c.material.transparent&&c.material!==M.ring&&c.material!==M.rgb)c.material=st=='err'?M.err:M.warn});return g};
+
+  // layout from the chosen case and board
+  function dims(b){
+    const cs=b.case,small=cs.ff.length==1,mid=!cs.ff.includes('ATX');
+    const W=small?190:mid?215:230,H=small?(cs.ch<100?240:300):mid?410:480;
+    const D=Math.max(small?330:mid?400:440,cs.gl+45);
+    const ff=b.mb.ff,bw={ATX:244,mATX:244,ITX:170}[ff],bh={ATX:305,mATX:244,ITX:170}[ff];
+    const bx=-W/2+14,yt=H-26,zr=-D/2+26;
+    return {W,H,D,bx,yt,zr,bw,bh,ff,sh:small?0:92};
+  }
+  const builders={
+    case(b,L){const g=new T.Group(),{W,H,D,sh}=L,cs=b.case;
+      g.add(box(W,8,D,M.frame,0,4,0));g.add(box(W,8,D,M.frame,0,H-4,0));
+      g.add(box(4,H,D,M.panel,-W/2+2,H/2,0));
+      const rear=box(W,H,4,M.panel,0,H/2,-D/2+2);g.add(rear);
+      const front=box(W,H,6,cs.air<=1?M.mesh:M.glass,0,H/2,D/2-3);front.userData.noEdge=cs.air>1;g.add(front);
+      const gl=box(2,H-16,D-16,M.glass,W/2-1,H/2,0);gl.userData.noEdge=1;g.add(gl);
+      if(cs.air<=1){const n=sh?3:2;for(let i=0;i<n;i++)g.add(fan(56,0,sh+70+i*(H-sh-110)/Math.max(1,n-1)*.85,D/2-16,'z'))}
+      g.add(fan(46,20,H-120,-D/2+16,'z'));
+      if(sh)g.add(box(W-8,sh,D-10,M.shr,2,sh/2+4,0));
+      // GPU length limit marker
+      return g},
+    mb(b,L){const g=new T.Group(),{bx,yt,zr,bw,bh}=L;
+      g.add(box(3,bh,bw,M.pcb,bx,yt-bh/2,zr+bw/2));
+      g.add(box(22,60,40,M.dark,bx+12,yt-40,zr+20)); // IO cover
+      const vy=yt-30;g.add(box(18,16,70,M.alu,bx+10,vy,zr+L.cpuZ-zr)); // VRM heatsink
+      g.add(box(16,60,16,M.alu,bx+9,L.cpuY,zr+40));
+      g.add(box(6,38,38,M.metal,bx+4,L.cpuY,L.cpuZ)); // socket/CPU
+      for(let i=0;i<b.mb.sl;i++)g.add(box(6,128,6,M.pcbD,bx+4,L.ramY,L.ramZ+i*9));
+      for(let i=0;i<b.mb.m2;i++){const y=L.gpuY-18-i*44;if(y<yt-bh+20)break;g.add(box(3,22,80,M.pcbD,bx+3,y,zr+bw-110))}
+      g.add(box(8,10,bw-30,M.pcbD,bx+5,L.gpuY,zr+bw/2-10)); // PCIe slot
+      return g},
+    ram(b,L){const g=new T.Group(),r=b.ram,n=Math.min(r.k,b.mb.sl),order=b.mb.sl==4&&n==2?[1,3]:[...Array(n).keys()];
+      order.forEach(i=>{const z=L.ramZ+i*9;g.add(box(r.h,133,6,M.ram,L.bx+6+r.h/2,L.ramY,z));if(r.h>=44||/RGB/.test(r.n))g.add(box(4,128,5,M.rgb,L.bx+6+r.h+2,L.ramY,z))});
+      return g},
+    cool(b,L){const g=new T.Group(),k=b.cool,x0=L.bx+8;
+      if(k.t=='aio'){
+        g.add(cyl(36,46,M.dark,x0+23,L.cpuY,L.cpuZ,'x'));g.add(cyl(30,4,M.ring,x0+47,L.cpuY,L.cpuZ,'x'));
+        const len=k.rad+30,ry=L.H-22,rx=-L.W/2+80;
+        g.add(box(120,27,len,M.dark,rx,ry,0));
+        for(let i=0;i<k.rad/120|0;i++)g.add(fan(56,rx,ry-28,-len/2+15+60+i*(k.rad==280?140:120)*(k.rad==280?1:1),'y'));
+        [-12,12].forEach(o=>{const c=new T.CatmullRomCurve3([new T.Vector3(x0+40,L.cpuY+o,L.cpuZ+20),new T.Vector3(x0+90,L.cpuY+60,L.cpuZ+40+o),new T.Vector3(rx+20,ry-10,-len/2+30+o)]);g.add(new T.Mesh(new T.TubeGeometry(c,24,6,8),M.tube))});
+      } else if(k.t=='box'||k.h<60){
+        g.add(cyl(48,k.h-8,M.alu,x0+(k.h-8)/2,L.cpuY,L.cpuZ,'x'));g.add(fan(44,x0+k.h-2,L.cpuY,L.cpuZ,'x'));
+      } else {
+        const dual=k.cap>=240,zw=dual?110:62,yh=125;
+        g.add(box(k.h-10,yh,zw,M.alu,x0+5+(k.h-10)/2,L.cpuY,L.cpuZ));
+        for(let i=0;i<6;i++)g.add(cyl(3,k.h-8,M.metal,x0+(k.h-8)/2,L.cpuY-30+i*12,L.cpuZ,'x'));
+        g.add(fan(58,x0+5+(k.h-10)/2,L.cpuY,L.cpuZ+zw/2+8,'z'));
+        if(dual)g.add(fan(58,x0+5+(k.h-10)/2,L.cpuY,L.cpuZ-zw/2-8,'z'));
+      }
+      return g},
+    gpu(b,L){const g=new T.Group(),c=b.gpu;if(c.id=='none')return g;
+      const th=c.sl*20,w=128,x=L.bx+8+w/2,y=L.gpuY-th/2-4,z=L.zr-6+c.len/2;
+      g.add(box(w,th-8,c.len,M.shroud,x,y+4,z));
+      g.add(box(w,4,c.len,M.pcbD,x,y+th/2-2,z)); // backplate
+      g.add(box(4,th+6,2,M.metal,L.bx+8,y,L.zr-8)); // bracket
+      const nf=c.len>285?3:2,fr=Math.min(w/2-8,c.len/nf/2-6);
+      for(let i=0;i<nf;i++)g.add(fan(fr,x,y-th/2+2,L.zr-6+c.len*(i+.5)/nf,'y'));
+      g.add(box(3,5,c.len-30,M.rgb,L.bx+8+w,y+th/2-8,z));
+      return g},
+    psu(b,L){const g=new T.Group(),sfx=b.psu.ff=='SFX',w=sfx?125:150,h=sfx?64:86,d=sfx?100:Math.min(170,b.psu.w>=1000?180:160);
+      const y=L.sh?h/2+8:h/2+8,z=-L.D/2+8+d/2;
+      g.add(box(w,h,d,M.dark,0,y,z));g.add(fan(sfx?42:58,0,y+h/2+1,z,'y'));
+      return g},
+    d1(b,L){return drive(b.d1,L,0)},
+    d2(b,L){return drive(b.d2,L,1)}
+  };
+  function drive(d,L,i){const g=new T.Group();if(d.t=='none')return g;
+    if(d.t=='nvme'){const y=L.gpuY-18-i*44;g.add(box(5,22,80,M.alu,L.bx+6,y,L.zr+L.bw-110));g.add(box(2,18,72,M.rgb,L.bx+9,y,L.zr+L.bw-110))}
+    else if(d.t=='hdd')g.add(box(102,26,147,M.hdd,L.W/2-70-i*0,L.sh?20+i*30:30+i*30,L.D/2-100));
+    else g.add(box(70,7,100,M.alu,L.W/2-55,L.sh?L.sh+10+i*10:20,L.D/2-80));
+    return g}
+
+  const ORDER=['case','mb','psu','ram','cool','d1','d2','gpu'];
+  const keyOf=(k,b,bad,L)=>k+':'+(b[k]?b[k].id:'')+':'+(bad[k]||'')+':'+(k=='case'?'':b.case.id+b.mb.id+b.mb.ff)+(k=='ram'||k=='d1'||k=='d2'||k=='mb'?b.mb.sl+':'+b.mb.m2:'');
+  function update(b,bad){
+    if(!ok){setMode('2d');return}
+    const L=dims(b);
+    L.cpuZ=L.zr+(L.ff=='ITX'?62:96);L.cpuY=L.yt-(L.ff=='ITX'?52:72);
+    L.ramZ=L.zr+(L.ff=='ITX'?120:165);L.ramY=L.yt-(L.ff=='ITX'?75:80);
+    L.gpuY=L.yt-(L.ff=='ITX'?150:145);
+    const changed=ORDER.filter(k=>last[k]!==keyOf(k,b,bad,L));
+    const all=changed.length>=5;
+    const now=performance.now();let delay=0;
+    ORDER.forEach(k=>{
+      if(!changed.includes(k))return;
+      last[k]=keyOf(k,b,bad,L);
+      if(groups[k])scene.remove(groups[k]);
+      const g=edges(k=='case'?builders[k](b,L):tint(builders[k](b,L),bad[k]),bad[k]);groups[k]=g;scene.add(g);
+      const firstTime=!framed;
+      if(!RM&&(k!='case'||!firstTime)){drops[k]={t0:now+(all?delay:0),h:k=='case'?0:420};if(all)delay+=170}
+    });
+    // a part that changed size (case) must re-drop its dependants without anim
+    labels=[
+      ['gpu',b.gpu.id=='none'?'':b.gpu.n.replace(/GeForce |Radeon /,''),()=>new T.Vector3(L.bx+150,L.gpuY-30,L.zr+b.gpu.len*.6)],
+      ['cool',b.cool.t=='aio'?`${b.cool.rad} mm AIO`:b.cool.n.split(' (')[0],()=>b.cool.t=='aio'?new T.Vector3(-L.W/2+80,L.H+10,0):new T.Vector3(L.bx+Math.max(70,b.cool.h),L.cpuY+75,L.cpuZ)],
+      ['ram',`${ramTot(b)} GB ${b.ram.t}`,()=>new T.Vector3(L.bx+50,L.ramY-78,L.ramZ+14)],
+      ['psu',`${b.psu.w} W PSU`,()=>new T.Vector3(90,60,-L.D/2+90)],
+      ['mb',b.mb.ch+' '+b.mb.ff,()=>new T.Vector3(L.bx+10,L.yt-L.bh+30,L.zr+L.bw-40)]
+    ].filter(x=>x[1]).map(([k,t,p])=>{const el=document.createElement('span');el.textContent=t;if(bad[k])el.className=bad[k]=='err'?'e':'w';return {k,el,p:p()}});
+    labs.replaceChildren(...labels.map(x=>x.el));
+    if(b.gpu.id!='none'&&b.gpu.len>b.case.gl){const el=document.createElement('span');el.className='e';el.textContent=`${b.gpu.len-b.case.gl} mm too long`;labels.push({k:'gpu',el,p:new T.Vector3(L.bx+130,L.gpuY+20,L.D/2+30)});labs.append(el)}
+    const tgt=new T.Vector3(0,L.H*.5,0);
+    if(framed!=b.case.id){ctl.target.copy(tgt);const s=Math.max(L.H,L.D)/480;cam.position.set(920*s,L.H*.5+330*s,360*s);framed=b.case.id}
+    setMode(mode);
+  }
+  $('assemble').addEventListener('click',()=>{if(!ok)return;const now=performance.now();ORDER.forEach((k,i)=>{if(groups[k]&&k!='case')drops[k]={t0:now+i*170,h:420}});ctl.autoRotate=!RM});
+  function resize(){if(!ok)return;const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  let vis=true;
+  if(ok){
+    const ro=new ResizeObserver(resize);ro.observe(wrap);
+    const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting});io.observe(wrap);
+    const v=new T.Vector3();
+    const loop=t=>{requestAnimationFrame(loop);if(!vis||mode!='3d')return;
+      for(const k in drops){const d=drops[k],g=groups[k];if(!g){delete drops[k];continue}
+        const p=clamp((t-d.t0)/650,0,1),e=1-(1-p)**3;g.position.y=d.h*(1-e);g.visible=t>=d.t0||p>0;if(p>=1){g.position.y=0;g.visible=true;delete drops[k]}}
+      ctl.update();ren.render(scene,cam);
+      const w=wrap.clientWidth,h=wrap.clientHeight;
+      labels.forEach(l=>{const g=groups[l.k];v.copy(l.p);if(g)v.y+=g.position.y;v.project(cam);const hide=v.z>1||(g&&!g.visible);l.el.style.display=hide?'none':'';l.el.style.left=((v.x+1)/2*w)+'px';l.el.style.top=((1-v.y)/2*h)+'px'});
+    };
+    requestAnimationFrame(loop);
+  }
+  setMode(ok?'3d':'2d');
+  return {update};
+})();
+
 // ---------- RENDER: MAIN ----------
 function tierCls(x){return x=='good'?'t-good':x=='bad'?'t-bad':x=='mid'?'t-mid':''}
 function card(title,k,unit,tier,tc,list){return `<div class="card"><h3>${title}</h3><div class="k">${k}${unit?` <small>${unit}</small>`:''}</div>${tier?`<span class="tier ${tierCls(tc)}">${tier}</span>`:''}${list&&list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
@@ -678,6 +865,7 @@ function render(){
   const R=check(b);
   CATS.forEach(c=>{const el=$('p-'+c.k);el.classList.toggle('err',R.bad[c.k]=='err');el.classList.toggle('warn',R.bad[c.k]=='warn')});
   drawRig(b,R.bad);
+  V3.update(b,R.bad);
   $('vtitle').textContent=R.E.length?`Won't work as picked`:R.W.length?'Works, with warnings':'Good to go';
   $('vchips').innerHTML=(R.E.length?`<span class="chip c-e">${R.E.length} error${R.E.length>1?'s':''}</span>`:'')+(R.W.length?`<span class="chip c-w">${R.W.length} warning${R.W.length>1?'s':''}</span>`:'')+(R.N.length?`<span class="chip c-n">${R.N.length} note${R.N.length>1?'s':''}</span>`:'')+(!R.E.length&&!R.W.length?'<span class="chip c-ok">All parts compatible</span>':'');
   $('issues').innerHTML=[...R.E.map(x=>['e',x]),...R.W.map(x=>['w',x]),...R.N.map(x=>['n',x])].map(([t,[h,d]])=>`<li class="${t}"><b>${esc(h)}</b>${esc(d)}</li>`).join('');

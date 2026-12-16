@@ -1,6 +1,6 @@
 # PC build checker
 
-An interactive PC part picker. Choose a CPU, motherboard, RAM, graphics card, drives, power supply, cooler and case, and the page:
+An interactive PC part picker with a 3D model of the build (three.js) that assembles as you pick parts and highlights clashes. Choose a CPU, motherboard, RAM, graphics card, drives, power supply, cooler and case, and the page:
 
 - checks compatibility live (errors for parts that won't work together, warnings for poor matches, notes);
 - estimates gaming FPS ranges and 1% lows for GTA 5 Enhanced, Red Dead Redemption 2, Cyberpunk 2077, Black Myth: Wukong, Forza Horizon 5, Shadow of the Tomb Raider, Counter-Strike 2 and Valorant at 1080p / 1440p / 4K and Medium / High / Ultra, with ray tracing and upscaling toggles;
