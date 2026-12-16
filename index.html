@@ -157,6 +157,7 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 .advh{display:grid;grid-template-columns:1fr auto;padding:12px 14px;border-bottom:1px solid var(--ln);background:var(--p)}
 .advh .sm{grid-column:1}
 .advx{grid-column:2;grid-row:1/3;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mut)}
+.adv form.busy button{opacity:.5;pointer-events:none}
 .advlog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:92%;padding:10px 12px;border-radius:14px;font-size:15px}
 .msg p{margin:0 0 8px}.msg p:last-child{margin:0}
@@ -223,7 +224,7 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 
 <button class="fab" id="advfab" aria-expanded="false" aria-controls="adv"><span class="dot" aria-hidden="true"></span>Build advisor</button>
 <aside class="adv" id="adv" hidden aria-label="Build advisor">
-<div class="advh"><b>Build advisor</b><span class="sm mut">Matches your needs to the parts list</span><button class="advx" id="advx" aria-label="Close advisor">×</button></div>
+<div class="advh"><b>Build advisor</b><span class="sm mut" id="advsub">Matches your needs to the parts list</span><button class="advx" id="advx" aria-label="Close advisor">×</button></div>
 <div class="advlog" id="advlog" aria-live="polite"></div>
 <div class="chs advchips" id="advchips"><button class="ch">1.5 lakh gaming PC for 1080p</button><button class="ch">Mid-range for GTA 5 and Cyberpunk at 1440p</button><button class="ch">Video editing and Blender workstation</button><button class="ch">Small, quiet PC for Valorant at 240 fps</button><button class="ch">Local AI with an NVIDIA card</button></div>
 <form id="advform" class="advf"><input id="advin" autocomplete="off" placeholder="Describe what you need..." aria-label="Describe what you need"><button class="btn on" type="submit">Send</button></form>
@@ -1281,6 +1282,7 @@ const ADV=(()=>{
     if(has(t,/nvidia|rtx|geforce/))p.gpuB='NVIDIA';else if(has(t,/radeon|\brx\b|amd (gpu|graphics|card)/))p.gpuB='AMD';else if(has(t,/\barc\b/))p.gpuB='Intel';
     if(has(t,/small|compact|itx|mini|sff|tiny/))p.small=true;if(has(t,/full size|normal size|bigger case/))p.small=false;
     if(has(t,/quiet|silent|low noise|noise/))p.quiet=true;
+    if(has(t,/upgrad|future.?proof|long term|last (for )?years|later on/))p.upg=true;
     const f=t.match(/(\d{2,3})\s*(fps|hz)/);if(f)p.fps=+f[1];
     // exact parts and specs the person asked for
     const L=lockParse(t);let nl=0;
@@ -1323,7 +1325,7 @@ const ADV=(()=>{
     else gpu=null;
     if(p.gpuIds)gpu=gp[0];
     // CPU
-    let plats=p.tier==1?['AM5','AM4','LGA1700','LGA1851']:['AM5','LGA1851','LGA1700'];
+    let plats=p.upg?['AM5']:p.tier==1?['AM5','AM4','LGA1700','LGA1851']:['AM5','LGA1851','LGA1700'];
     let cp=CPUS.filter(c=>plats.includes(c.s)&&(!p.cpuB||(p.cpuB=='AMD')==c.s.startsWith('AM'))&&c.g<=[0,74,82,110][p.tier]&&c.mc<=[0,50,90,110][p.tier]&&c.np<=cAl);if(p.cpuIds||p.cpuCls||p.memT)cp=cp.filter(c=>cpuOk(c,p));if(!cp.length)cp=CPUS.filter(c=>(p.cpuIds||p.cpuCls?cpuOk(c,p):plats.includes(c.s))&&(!p.cpuB||(p.cpuB=='AMD')==c.s.startsWith('AM'))).sort((a,b)=>a.np-b.np).slice(0,3);if(!cp.length)cp=CPUS.filter(c=>plats.includes(c.s)).sort((a,b)=>a.np-b.np).slice(0,3);
     if(!gpu)cp=cp.filter(c=>c.ig);
     const needG=gaming&&gpu?Math.max(...games.map(gm=>Math.min(gpuFps(gpu,gm),tgt(gm)*1.15)/gm.c*100)):0;
@@ -1381,11 +1383,11 @@ const ADV=(()=>{
     const drive=p.store?driveFor(p,1):cheapest(DRIVES.filter(d=>d.t=='nvme'&&d.cap>=tb));
     const csList=p.small?CASES.filter(c=>c.ff.length==1&&c.ff[0]=='ITX'):CASES.filter(c=>c.air<=1&&c.ff.length>1);
     let best=null;
-    const run=cheap=>CPUS.filter(c=>(!p.cpuB||(p.cpuB=='AMD')==c.s.startsWith('AM'))&&cpuOk(c,p)).forEach(c=>csList.forEach(cs0=>{
+    const run=cheap=>CPUS.filter(c=>(!p.cpuB||(p.cpuB=='AMD')==c.s.startsWith('AM'))&&cpuOk(c,p)&&(!p.upg||c.s=='AM5')).forEach(c=>csList.forEach(cs0=>{
       const vneed=c.peak>200?3:c.peak>130?2:1;
-      const mb=cheapest(BOARDS.filter(b=>b.s==c.s&&b.vrm>=vneed&&(!p.memT||b.mem==p.memT)&&(!p.small||b.ff=='ITX')));if(!mb)return;
+      const mb=cheapest(BOARDS.filter(b=>b.s==c.s&&b.vrm>=(p.upg?Math.max(2,vneed):vneed)&&(!p.memT||b.mem==p.memT)&&(!p.small||b.ff=='ITX')));if(!mb)return;
       const rm=cheapest(RAMS.filter(r=>r.t==mb.mem&&r.k>=2&&r.k<=mb.sl&&r.cap*r.k>=(cheap&&!p.ram?16:capNeed)));if(!rm)return;
-      const co=c.box&&c.peak<=90&&!p.quiet?{np:0}:cheapest(COOLERS.filter(k=>k.t!='box'&&k.sk.includes(c.s)&&k.cap>=c.peak*(p.quiet?1.05:.85)&&(k.t=='aio'?cs0.rad.includes(k.rad):k.h<=cs0.ch)));if(!co)return;
+      const co=c.box&&c.peak<=75&&!p.quiet&&!p.upg?{np:0}:cheapest(COOLERS.filter(k=>k.t!='box'&&k.sk.includes(c.s)&&k.cap>=c.peak*(p.quiet?1.05:.85)&&(k.t=='aio'?cs0.rad.includes(k.rad):k.h<=cs0.ch)));if(!co)return;
       const fixed=c.np+mb.np+rm.np+drive.np+co.np+cs0.np;
       let gl=GPUS.filter(g=>(!p.gpuB||g.b==p.gpuB)&&gpuOk(g,p)&&(g.id=='none'||g.len<=cs0.gl-10));
       if((u('render')||u('ai'))&&!p.gpuB&&!p.gpuIds)gl=gl.filter(g=>g.arch=='nv'||g.id=='none');
@@ -1408,13 +1410,14 @@ const ADV=(()=>{
     choose('case',[best.cs,...CASES.filter(c=>c.ff.includes(best.mb.ff)&&(!p.small||c.ff.length==1)).sort((a,b)=>a.np-b.np)]);
     choose('cool',(best.co.id?[best.co]:[COOLERS[0]]).concat(COOLERS.filter(k=>k.t!='box'&&k.sk.includes(best.c.s)).sort((a,b)=>a.np-b.np)));
     const pw=power(B());
-    choose('psu',PSUS.filter(x=>x.use==1&&x.w>=pw.rec&&(best.g.tbp<300||x.atx3)).sort((a,b)=>a.np-b.np));
+    choose('psu',PSUS.filter(x=>x.use==1&&x.w>=(p.upg?Math.max(750,pw.rec+100):pw.rec)&&(best.g.tbp<300||x.atx3||p.upg&&x.atx3)).sort((a,b)=>a.np-b.np));
     const why=[];
     if(over&&total(B()).sum>p.budget*1.04)why.push(`This is the cheapest complete build I can make from these parts, so it goes over your budget`);
     if(gaming&&best.g.id!='none'&&!over)why.push(`Most of the budget goes to the ${best.g.n}, since the graphics card sets your frame rate`);
     if(best.g.id=='none')why.push(`No graphics card: ${best.c.n} has built-in graphics, which is enough for ${creative?'this work':'everyday use'}`);
     if(p.small)why.push(`Mini-ITX board and ${best.cs.n} case; the graphics card and cooler are checked against its clearances`);
     if(best.c.x3d)why.push(`${best.c.n}: 3D V-Cache for high frame rates`);
+    if(p.upg)why.push(`AM5 platform: AMD has promised new processors for this socket, so you can swap in a faster CPU later and keep the board and DDR5 memory`);
     if(best.c.s=='AM4'||best.c.s=='LGA1700')why.push(`${best.c.s} platform with ${best.rm.t} keeps the cost down (no CPU upgrades later on this socket)`);
     if((u('render')||u('ai'))&&best.g.arch=='nv')why.push('NVIDIA graphics for CUDA in Blender and AI tools');
     const res={...S.p},bb=B(),chk=check(bb),fps=games.map(gm=>[gm,gameFps(bb,gm,p.res,'High')]);
@@ -1460,8 +1463,90 @@ const ADV=(()=>{
     m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...lastBuild.p};if(p.uses.some(x=>x=='game'||x=='esports'))S.res=p.res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})});
     $('advchips').innerHTML=['Make it cheaper','More powerful','Make it quiet','Make it small'].map(x=>`<button class="ch">${x}</button>`).join('');
   }
-  form.addEventListener('submit',e=>{e.preventDefault();ask(inp.value);inp.value=''});
-  $('advchips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+  // ---------- Claude-powered conversation (falls back to the rules above) ----------
+  let sample=null,busy=false,hist=[],shown=null;
+  const AI_RULES=`You are the build advisor inside "PC build checker", a web page for people in Nepal choosing PC parts. Talk like a friendly, knowledgeable shop assistant: answer questions directly, ask a short follow-up question when the need is unclear (budget, games or apps, resolution, size), and explain jargon (socket, VRM, chipset, PSU wattage) in plain words when it helps.
+Rules:
+- Only recommend parts from this page's catalog. Look them up with list_parts; never invent part names or prices.
+- Prices are in NPR (Nepali rupees). Write amounts like NPR 1,50,000 or 1.5 lakh. Prices flagged est are estimates; say so when it matters.
+- Before you recommend a whole build, run check_build on it and fix every error. Then call show_build once so the person gets a card with a "Load this build" button. Do not list every part again in your text after show_build; just explain the key choices.
+- suggest_build gives a quick rule-based starting point from a plain-language request; you may adjust it.
+- Respect everything the person asked for (named parts, budget, RAM, storage, brand). If something is impossible, say why and offer the closest option.
+- For "upgrade later" requests, prefer AM5 with DDR5, a PSU with headroom (750 W+ ATX 3.x) and a roomy case.
+- FPS, temperature and power figures come from this page's estimate model; present them as estimates.
+- Keep replies short: usually under 120 words, short paragraphs or "- " bullet lists, **bold** for key items. No tables, no headings.
+- Stay on PC hardware topics.`;
+  const CATK={cpu:CPUS,gpu:GPUS,mb:BOARDS,ram:RAMS,drive:DRIVES,psu:PSUS,cooler:COOLERS,case:CASES};
+  const CSPEC=k=>{const c=CATS.find(x=>x.k==(k=='drive'?'d1':k=='cooler'?'cool':k));return c?c.spec:()=>''};
+  const pinfo=(k,x)=>({id:x.id,name:x.n,npr:x.np,est:x.ps=='e'||undefined,specs:CSPEC(k)(x).replace(/<[^>]+>/g,'')});
+  function setBuild(a){const save={...S.p};const ids={cpu:a.cpu,gpu:a.gpu||'none',mb:a.mb,ram:a.ram,d1:a.d1||a.drive,d2:a.d2||'none',psu:a.psu,cool:a.cool||a.cooler,case:a.case};
+    const miss=[];const L={cpu:CPUS,gpu:GPUS,mb:BOARDS,ram:RAMS,d1:DRIVES,d2:DRIVES,psu:PSUS,cool:COOLERS,case:CASES};
+    Object.keys(ids).forEach(k=>{if(L[k].some(x=>x.id==ids[k]))S.p[k]=ids[k];else miss.push(k+': unknown id "'+ids[k]+'"')});
+    return {save,miss}}
+  function evalBuild(a,res){const {save,miss}=setBuild(a);if(miss.length){S.p=save;return {error:'Fix these ids (use list_parts): '+miss.join('; ')}}
+    const rt=S.rt,up=S.up;S.rt=false;S.up=false;
+    const b=B(),c=check(b),pw=power(b),t=total(b),ct=cpuTemp(b,b.cpu.gp),gt=gpuTemp(b);res=[1080,1440,2160].includes(+res)?+res:1440;
+    const fps={};GAMES.forEach(gm=>{const f=gameFps(b,gm,res,'High');if(f)fps[gm.n]=`${r0(f.lo)}-${r0(f.hi)}`});
+    const out={ids:{...S.p},total_npr:t.sum,estimated_prices:t.est,errors:c.E.map(x=>x[0]+': '+x[1]),warnings:c.W.map(x=>x[0]+': '+x[1]),gaming_watts:pw.game,recommended_psu_watts:pw.rec,cpu_temp_c:ct&&ct.t,gpu_temp_c:gt&&gt.t,[`fps_${res}p_high`]:fps};
+    S.p=save;S.rt=rt;S.up=up;return out}
+  const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+  const TOOLS=[
+    {name:'list_parts',description:'Search the catalog of one category. Returns id, name, NPR price (est = estimate) and key specs. Use filters to narrow it.',
+     inputSchema:{type:'object',properties:{category:{type:'string',enum:Object.keys(CATK)},query:{type:'string',description:'words that must appear in name or specs, e.g. "AM5", "DDR5", "ITX", "5070"'},max_npr:{type:'number'},min_npr:{type:'number'}},required:['category']},
+     execute:({category,query,max_npr,min_npr})=>{const L=CATK[category];if(!L)throw new Error('unknown category');const q=(query||'').toLowerCase().split(/\s+/).filter(Boolean);
+       return L.filter(x=>x.id!='none'||category=='gpu').map(x=>pinfo(category,x)).filter(x=>(!max_npr||x.npr<=max_npr)&&(!min_npr||x.npr>=min_npr)&&q.every(w=>(x.name+' '+x.specs).toLowerCase().includes(w))).sort((a,b)=>a.npr-b.npr).slice(0,40)}},
+    {name:'suggest_build',description:'Rule-based starting build from a plain-language request, e.g. "2.5 lakh gaming 1440p upgradeable". Returns part ids and a check.',
+     inputSchema:{type:'object',properties:{request:{type:'string'}},required:['request']},
+     execute:({request})=>{const p=parse(request,null);if(!p.uses.length)p.uses=['game'];const r=p.budget?buildBudget(p):build(p);if(!r)return {error:'no build fits'};return {...evalBuild(r.p,p.res),reasons:r.why}}},
+    {name:'check_build',description:'Check compatibility of a full build and estimate price total, power, temperatures and FPS (High preset). gpu may be "none". d2 optional.',
+     inputSchema:{type:'object',properties:{cpu:{type:'string'},gpu:{type:'string'},mb:{type:'string'},ram:{type:'string'},d1:{type:'string'},d2:{type:'string'},cool:{type:'string'},psu:{type:'string'},case:{type:'string'},resolution:{type:'number',enum:[1080,1440,2160]}},required:['cpu','gpu','mb','ram','d1','cool','psu','case']},
+     execute:a=>evalBuild(a,a.resolution)},
+    {name:'show_build',description:'Show the person a card for this build with prices and a "Load this build" button. Call once per recommended build, after check_build passes.',
+     inputSchema:{type:'object',properties:{title:{type:'string'},cpu:{type:'string'},gpu:{type:'string'},mb:{type:'string'},ram:{type:'string'},d1:{type:'string'},d2:{type:'string'},cool:{type:'string'},psu:{type:'string'},case:{type:'string'},resolution:{type:'number',enum:[1080,1440,2160]}},required:['cpu','gpu','mb','ram','d1','cool','psu','case']},
+     execute:a=>{const r=evalBuild(a,a.resolution);if(r.error)return r;shown={a,res:a.resolution||1440,title:a.title||'Suggested build'};return {shown:true,errors:r.errors,total_npr:r.total_npr}}},
+    {name:'current_build',description:'The build currently loaded in the checker on the page, with its check results.',inputSchema:{type:'object',properties:{}},
+     execute:()=>evalBuild({...S.p},S.res)}
+  ];
+  function md(t){const e=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const out=[];let ul=null;
+    e.split('\n').forEach(l=>{const m=l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);if(m){if(!ul){ul=[];out.push(ul)}ul.push(m[1])}else{ul=null;if(l.trim())out.push(l)}});
+    return out.map(x=>Array.isArray(x)?`<ul class="awhy" style="color:inherit">${x.map(i=>`<li>${i}</li>`).join('')}</ul>`:`<p>${x}</p>`).join('')}
+  function card({a,res,title}){const {save}=setBuild(a);const b=B(),t=total(b),c=check(b),pw=power(b),bp={...S.p};
+    const rows=[['CPU',b.cpu],['GPU',b.gpu],['Board',b.mb],['RAM',b.ram],['Storage',b.d1],['',b.d2],['Cooler',b.cool],['PSU',b.psu],['Case',b.case]].filter(([k,x])=>x.id!='none'||k=='GPU');
+    const f=['gta5','rdr2','cp77'].map(id=>{const gm=GAMES.find(g=>g.id==id);return [gm,gameFps(b,gm,res,'High')]}).filter(x=>x[1]);
+    S.p=save;
+    let h=`<p><b>${esc(title)}</b></p><dl class="adl">${rows.map(([k,x])=>`<dt>${k}</dt><dd>${x.id=='none'?'Built-in graphics':esc(x.n)}${x.id=='none'?'':'<br>'+priceH(x)}</dd>`).join('')}</dl>`;
+    h+=`<p><b>Total: about NPR ${t.sum.toLocaleString('en-IN')}</b>${t.est?`<br><small class="mut">${t.est} of ${t.n} prices are estimates</small>`:''}</p>`;
+    if(f.length&&b.gpu.id!='none')h+=`<p class="afp">${f.map(([gm,x])=>`${esc(gm.n)}: <b>${r0(x.lo)}–${r0(x.hi)} FPS</b>`).join('<br>')}<br><small>${RES[res].l} High, no upscaling</small></p>`;
+    h+=`<p class="sm mut">About ${pw.game} W while gaming · ${c.E.length?`<span style="color:var(--pink)">${c.E.length} issue to fix</span>`:c.W.length?`${c.W.length} minor warning${c.W.length>1?'s':''}`:'all parts compatible'}</p><div class="aact"><button class="btn on" data-load>Load this build</button></div>`;
+    const m=say(h,'bot');
+    m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...bp};S.res=res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})});
+  }
+  async function aiAsk(text){
+    text=text.trim();if(!text||busy)return;say(text,'me');busy=true;form.classList.add('busy');
+    hist.push({role:'user',content:text});
+    const cur=evalBuild({...S.p},S.res);
+    const msgs=hist.map((m,i)=>i==0?{role:'user',content:AI_RULES+'\n\nThe person\'s message:\n'+m.content}:m);
+    msgs[msgs.length-1]={role:'user',content:msgs[msgs.length-1].content+`\n\n[Page context, not from the person: build currently loaded in the checker: ${CATS.map(c=>c.k+'='+S.p[c.k]).join(', ')}; total NPR ${cur.total_npr}; ${cur.errors.length} errors.]`};
+    const bub=say('<p class="mut">Thinking…</p>','bot');shown=null;
+    try{
+      const r=await sample(msgs,{tools:TOOLS,cache:false,onText:({text})=>{bub.innerHTML=md(text)}});
+      const ans=r.text||'';bub.innerHTML=md(ans)||'<p class="mut">Done.</p>';
+      hist.push({role:'assistant',content:ans+(shown?`\n[Showed build card: ${JSON.stringify(shown.a)}]`:'')});
+      if(shown){bub.remove();card(shown);log.append(bub);log.scrollTop=log.scrollHeight}
+      if(hist.length>24)hist=hist.slice(-24);if(hist[0].role!='user')hist.shift();
+      $('advchips').innerHTML=['Make it cheaper','What can I upgrade later?','Explain the PSU choice'].map(x=>`<button class="ch">${x}</button>`).join('');
+    }catch(e){
+      hist.pop();bub.remove();
+      if(e&&e.code=='not_granted'){sample=null;mode()}
+      const me=[...log.querySelectorAll('.msg.me')].pop();if(me)me.remove();
+      ask(text);say(`<p class="sm mut">${e&&e.code=='rate_limited'?'Claude is busy right now, so that was a quick rule-based answer.':'I could not reach Claude, so that was a quick rule-based answer.'}</p>`,'bot');
+    }finally{busy=false;form.classList.remove('busy')}
+  }
+  function mode(){$('advsub').textContent=sample?'Ask anything about your build · answers by Claude':'Matches your needs to the parts list';inp.placeholder=sample?'Ask a question or describe what you need…':'Describe what you need...'}
+  if(window.claude&&claude.use)claude.use('sample').then(x=>{sample=x;mode()}).catch(()=>{});
+  const send=t=>sample?aiAsk(t):ask(t);
+  form.addEventListener('submit',e=>{e.preventDefault();send(inp.value);inp.value=''});
+  $('advchips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)send(b.textContent)});
   function toggle(o){panel.hidden=!o;fab.setAttribute('aria-expanded',o);fab.hidden=o;if(o)inp.focus({preventScroll:true})}
   fab.addEventListener('click',()=>toggle(true));
   $('advx').addEventListener('click',()=>toggle(false));
