@@ -592,12 +592,73 @@ function check(b){
 
 // ---------- RENDER: PICKERS ----------
 const parts=$('parts');
+// Sub-categories for each picker: [label, test, sort]
+const GROUPS={
+  cpu:[
+    ['AMD Ryzen 9000 · AM5 (newest)',c=>c.s=='AM5'&&/ 9\d{3}/.test(c.n)],
+    ['AMD Ryzen 7000 / 8000G · AM5',c=>c.s=='AM5'&&!/ 9\d{3}/.test(c.n)],
+    ['AMD Ryzen 5000 · AM4 (older)',c=>c.s=='AM4'],
+    ['Intel Core Ultra 200 · LGA1851 (newest)',c=>c.s=='LGA1851'],
+    ['Intel Core 14th gen · LGA1700',c=>c.s=='LGA1700'&&/-14/.test(c.n)],
+    ['Intel Core 12th / 13th gen · LGA1700',c=>c.s=='LGA1700'&&!/-14/.test(c.n)]
+  ],
+  gpu:[
+    ['NVIDIA GeForce RTX 50 series',g=>/RTX 50/.test(g.n)],
+    ['NVIDIA GeForce RTX 40 series',g=>/RTX 40/.test(g.n)],
+    ['NVIDIA older (RTX 30, GTX 16)',g=>/RTX 30|GTX/.test(g.n)],
+    ['AMD Radeon RX 9000 series',g=>/RX 90/.test(g.n)],
+    ['AMD Radeon RX 7000 series',g=>/RX 7/.test(g.n)],
+    ['AMD older (RX 6000)',g=>/RX 6/.test(g.n)],
+    ['Intel Arc',g=>g.b=='Intel']
+  ],
+  mb:['AM5','AM4','LGA1851','LGA1700'].flatMap(s=>[
+    [`${s} · high-end (${s=='AM5'?'X870E / X870':s.startsWith('LGA')?'Z-series':'X-series'})`,b=>b.s==s&&/^[XZ]/.test(b.ch)],
+    [`${s} · mainstream (B-series)`,b=>b.s==s&&/^B/.test(b.ch)],
+    [`${s} · budget (${s=='AM5'?'A620':s=='AM4'?'A520':'H610'})`,b=>b.s==s&&/^[AH]/.test(b.ch)]
+  ]),
+  ram:[
+    ['DDR5 · 16 GB',r=>r.t=='DDR5'&&r.cap*r.k<=16],
+    ['DDR5 · 32 GB',r=>r.t=='DDR5'&&r.cap*r.k==32],
+    ['DDR5 · 48 to 64 GB',r=>r.t=='DDR5'&&r.cap*r.k>32&&r.cap*r.k<=64],
+    ['DDR5 · 96 GB and up',r=>r.t=='DDR5'&&r.cap*r.k>64],
+    ['DDR4 (AM4 and some LGA1700 boards)',r=>r.t=='DDR4']
+  ],
+  d:[
+    ['NVMe Gen 5 (fastest)',d=>d.gen==5],
+    ['NVMe Gen 4',d=>d.gen==4],
+    ['NVMe Gen 3',d=>d.gen==3],
+    ['SATA SSD (2.5")',d=>d.t=='sata'],
+    ['Hard drives (3.5")',d=>d.t=='hdd']
+  ],
+  psu:[
+    ['Up to 650 W',p=>p.ff=='ATX'&&p.w<=650],
+    ['750 to 850 W',p=>p.ff=='ATX'&&p.w>650&&p.w<=850],
+    ['1000 W and up',p=>p.ff=='ATX'&&p.w>850],
+    ['SFX (small cases)',p=>p.ff=='SFX']
+  ],
+  cool:[
+    ['Boxed and low profile',k=>k.t=='box'||(k.t=='air'&&k.h<100)],
+    ['Air · single tower',k=>k.t=='air'&&k.h>=100&&k.cap<240],
+    ['Air · dual tower',k=>k.t=='air'&&k.h>=100&&k.cap>=240],
+    ['Liquid AIO · 240 / 280 mm',k=>k.t=='aio'&&k.rad<360],
+    ['Liquid AIO · 360 mm',k=>k.t=='aio'&&k.rad==360]
+  ],
+  case:[
+    ['ATX mid-towers',c=>c.ff.includes('ATX')],
+    ['Micro-ATX',c=>!c.ff.includes('ATX')&&c.ff.includes('mATX')],
+    ['Mini-ITX (small form factor)',c=>c.ff.length==1]
+  ]
+};
+const SORT={cpu:(x,y)=>y.mc+y.g-x.mc-x.g,gpu:(x,y)=>y.g-x.g,mb:(x,y)=>y.vrm-x.vrm||y.m2-x.m2,ram:(x,y)=>y.sp-x.sp,d:(x,y)=>y.r-x.r||y.cap-x.cap,psu:(x,y)=>x.w-y.w,cool:(x,y)=>x.cap-y.cap,case:(x,y)=>x.air-y.air||y.gl-x.gl};
 function grp(cat){
-  if(cat.k=='cpu'){const sk=[...new Set(CPUS.map(c=>c.s))];return sk.map(s=>`<optgroup label="${s}">${CPUS.filter(c=>c.s==s).sort((x,y)=>y.mc+y.g-x.mc-x.g).map(o).join('')}</optgroup>`).join('')}
-  if(cat.k=='mb'){const sk=[...new Set(BOARDS.map(c=>c.s))];return sk.map(s=>`<optgroup label="${s}">${BOARDS.filter(c=>c.s==s).map(o).join('')}</optgroup>`).join('')}
-  if(cat.k=='gpu'){return GPUS.filter(x=>x.id=='none').map(o).join('')+['NVIDIA','AMD','Intel'].map(s=>`<optgroup label="${s}">${GPUS.filter(c=>c.b==s).sort((x,y)=>y.g-x.g).map(o).join('')}</optgroup>`).join('')}
-  if(cat.k=='d1')return DRIVES.filter(d=>d.id!='none').map(o).join('');
-  return cat.list.map(o).join('');
+  const k=cat.k=='d1'||cat.k=='d2'?'d':cat.k;
+  const list=cat.list.filter(x=>x.id!='none');
+  let h=cat.k=='d2'?o(DRIVES[0]):'';
+  if(cat.k=='gpu')h=o(GPUS[0]);
+  const used=new Set();
+  GROUPS[k].forEach(([lab,f])=>{const it=list.filter(x=>!used.has(x)&&f(x)).sort(SORT[k]);it.forEach(x=>used.add(x));if(it.length)h+=`<optgroup label="${esc(lab)} (${it.length})">${it.map(o).join('')}</optgroup>`});
+  const rest=list.filter(x=>!used.has(x));if(rest.length)h+=`<optgroup label="Other">${rest.map(o).join('')}</optgroup>`;
+  return h;
 }
 function o(x){return `<option value="${x.id}">${esc(x.n)}</option>`}
 parts.innerHTML=CATS.map(c=>`<div class="part" id="p-${c.k}"><label for="s-${c.k}">${c.l}</label><select id="s-${c.k}">${grp(c)}</select><div class="spec" id="sp-${c.k}"></div></div>`).join('');
