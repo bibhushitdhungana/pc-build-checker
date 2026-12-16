@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC build checker</title>
+<meta name="claude:search" content="An interactive PC part picker that checks whether CPU, motherboard, RAM, graphics card, storage, power supply, cooler and case work together, and flags errors and warnings live. It estimates game FPS ranges for GTA 5, RDR2, Cyberpunk 2077 and other titles by resolution and preset, plus Blender rendering, video editing, streaming, local AI, temperatures, power draw, noise and bottlenecks. Dark blue builder with a live drawing of the PC case. Similar to a part picker, bottleneck calculator or FPS estimator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--p:#0f2f50;--p2:#14395f;--ln:#24507c;--ink:#fff;--mut:#b5cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--pk2:#ffb3c7}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 8px}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 6px}
+h3{font-size:18px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 10px}
+.mut{color:var(--mut)}
+.sm{font-size:14px}
+a{color:var(--sky)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.pre{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--p);cursor:pointer}
+.btn:hover{background:var(--p2)}
+.btn.on{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
+.parts{display:grid;gap:10px}
+.part{background:var(--p);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 12px;align-items:center;border:1px solid transparent}
+.part.err{border-color:var(--pink)}
+.part.warn{border-color:var(--pk2)}
+.part label{font-weight:600;font-size:15px}
+.part select{width:100%;min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:6px 8px}
+.part .spec{grid-column:2;font-size:13px;color:var(--mut)}
+@media(max-width:480px){.part{grid-template-columns:minmax(0,1fr)}.part .spec{grid-column:1}}
+.pic{background:var(--p);border-radius:16px;padding:12px}
+.pic svg{width:100%;height:auto;display:block}
+.verdict{display:flex;gap:12px;align-items:center;margin:14px 0 8px;flex-wrap:wrap}
+.big{font-size:clamp(26px,3vw,34px);font-weight:300;line-height:1.1}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:99px;font-size:14px;font-weight:600}
+.c-e{background:var(--pink);color:#0a2540}.c-w{border:1.5px solid var(--pk2);color:var(--pk2)}.c-n{border:1.5px solid var(--sky);color:var(--sky)}.c-ok{background:var(--sky);color:#0a2540}
+ul.issues{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.issues li{background:var(--p);border-radius:10px;padding:8px 12px 8px 14px;border-left:4px solid var(--sky);font-size:15px}
+ul.issues li.e{border-left-color:var(--pink)}
+ul.issues li.w{border-left-color:var(--pk2)}
+ul.issues b{display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:14px 0 18px}
+.seg{display:flex;gap:0;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:6px 14px;border:0;background:var(--p);cursor:pointer}
+.seg button.on{background:var(--sky);color:#0a2540;font-weight:600}
+.tg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.tg input{width:22px;height:22px;accent-color:var(--sky)}
+.games{display:grid;gap:10px}
+.g{display:grid;grid-template-columns:176px minmax(0,1fr) 152px;gap:4px 14px;align-items:center;background:var(--p);border-radius:10px;padding:10px 12px}
+.g .nm{font-weight:600}
+.g .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.track{position:relative;height:26px;background:var(--bg);border-radius:6px;overflow:hidden}
+.track .rng{position:absolute;top:0;bottom:0;background:rgba(143,211,255,.35);border-radius:6px}
+.track .av{position:absolute;top:0;bottom:0;left:0;background:var(--sky);border-radius:6px 0 0 6px}
+.track .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.18)}
+.g .num{text-align:right;font-variant-numeric:tabular-nums}
+.g .num b{font-size:22px;font-weight:600}
+.g .note{grid-column:2/4;font-size:13px;color:var(--mut)}
+.g .note .x{color:var(--pk2)}
+@media(max-width:640px){.g{grid-template-columns:minmax(0,1fr) auto}.g .track{grid-column:1/3;grid-row:2}.g .note{grid-column:1/3}}
+.axis{display:grid;grid-template-columns:176px minmax(0,1fr) 152px;gap:14px;font-size:13px;color:var(--mut);padding:0 12px}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+@media(max-width:640px){.axis{display:none}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{background:var(--p);border-radius:12px;padding:14px 16px}
+.card .k{font-size:30px;font-weight:300;line-height:1.1;margin:4px 0}
+.card .k small{font-size:16px;color:var(--mut)}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
+.tier{display:inline-block;font-weight:600;font-size:14px;padding:2px 9px;border-radius:99px;background:var(--p2)}
+.t-good{background:var(--sky);color:#0a2540}.t-bad{background:var(--pink);color:#0a2540}.t-mid{border:1.5px solid var(--pk2);color:var(--pk2);background:none}
+.meter{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--sky)}
+.meter i.hot{background:var(--pink)}
+.health{background:#081d33}
+.room{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+.room input{width:min(320px,100%);accent-color:var(--pink);height:44px}
+.foot{font-size:14px;color:var(--mut)}
+.foot details{background:var(--p);border-radius:10px;padding:10px 14px;margin-top:12px}
+.foot summary{cursor:pointer;min-height:32px;color:var(--ink);font-weight:600}
+.copied{color:var(--sky);font-size:14px;margin-left:8px}
+.lbl{fill:#fff;font:600 13px "Hanken Grotesk",system-ui,sans-serif}
+.lbl2{fill:#b5cbe0;font:400 12px "Hanken Grotesk",system-ui,sans-serif}
+@media(prefers-reduced-motion:no-preference){.track .av,.track .rng,.meter i{transition:width .25s,left .25s}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="in">
+<div class="head">
+<div>
+<h1>PC build checker</h1>
+<p class="mut">Pick parts, see what clashes, and see what the build can do.</p>
+</div>
+<div>
+<div class="sm mut" style="margin-bottom:6px">Start from an example build</div>
+<div class="pre" id="presets"></div>
+</div>
+</div>
+<div class="top">
+<div class="parts" id="parts"></div>
+<div>
+<div class="pic"><svg id="rig" viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
+<div class="verdict"><div class="big" id="vtitle"></div><div class="chips" id="vchips"></div></div>
+<ul class="issues" id="issues"></ul>
+<p style="margin-top:12px"><button class="btn" id="copy">Copy build summary</button><span class="copied" id="copied"></span></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:#0d2d4d">
+<div class="in">
+<h2 id="gtitle">Gaming</h2>
+<p class="mut" id="gsub"></p>
+<div class="ctl">
+<div class="seg" id="res" role="group" aria-label="Resolution"></div>
+<div class="seg" id="pst" role="group" aria-label="Graphics preset"></div>
+<label class="tg"><input type="checkbox" id="rt"> Ray tracing</label>
+<label class="tg"><input type="checkbox" id="up"> Upscaling (DLSS / FSR / XeSS Quality)</label>
+</div>
+<div class="games" id="games"></div>
+<p class="sm mut" style="margin-top:12px">Bars show the likely average FPS range; the solid part is the central estimate. Frame generation is not counted.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>Creative work and other uses</h2>
+<p class="mut">Each card uses the parts that matter for that job.</p>
+<div class="cards" id="work" style="margin-top:16px"></div>
+</div>
+</section>
+
+<section class="band health">
+<div class="in">
+<h2 id="htitle">Power, heat and noise</h2>
+<div class="room"><label for="room">Room temperature</label><input type="range" id="room" min="15" max="40" step="1"><b id="roomv"></b></div>
+<div class="cards" id="hl"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="in foot">
+<h3 style="color:#fff">How the estimates work</h3>
+<p>Every graphics card and processor carries a relative performance index built from averages of public review benchmarks (Tom's Hardware, TechPowerUp, GameGPU, Blender Open Data, PugetBench). Each game stores the frame rate a top card reaches when nothing else holds it back, plus how fast the best gaming CPU can feed it. Your build's FPS is the lower of the two, scaled by your parts' indexes, then cut if VRAM or system RAM is short or the RAM runs single-channel. Temperatures come from CPU power against the cooler's capacity, case airflow and room temperature; power draw adds each part's typical and peak watts.</p>
+<p>Expect about ±10 to 15% for common parts at sensible settings, and wider (marked "rough") when memory runs short or for very old or very new parts. Numbers are not measured on your exact build, and drivers and game patches move them. Part specs show typical retail models; check your exact model's length and height before buying.</p>
+<details><summary>Accuracy labels</summary><p style="margin-top:8px">Scaled estimate: the parts and settings are well covered by review data, ±12%. Rough estimate: something unusual is in play (memory shortfall, integrated graphics, very old card), ±25%.</p></details>
+</div>
+</section>
+
+<script>
+{
+// ---------- DATA ----------
+// CPU: g=gaming index (9800X3D=100), st=single-thread, mc=multi-core (9950X=100), peak/gp=watts, tj=throttle C, d=heat density
+const CPUS=[
+{id:'r9850x3d',n:'Ryzen 7 9850X3D',s:'AM5',c:8,t:16,clk:'4.7/5.6 GHz',l3:96,x3d:1,peak:162,gp:80,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:103,st:94,mc:54,yr:2026,tj:95,d:1.15},
+{id:'r9800x3d',n:'Ryzen 7 9800X3D',s:'AM5',c:8,t:16,clk:'4.7/5.2 GHz',l3:96,x3d:1,peak:162,gp:75,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:100,st:91,mc:52,yr:2024,tj:95,d:1.15},
+{id:'r9950x3d',n:'Ryzen 9 9950X3D',s:'AM5',c:16,t:32,clk:'4.3/5.7 GHz',l3:128,x3d:1,peak:200,gp:110,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:100,st:99,mc:98,yr:2025,tj:95,d:1.1},
+{id:'r9950x',n:'Ryzen 9 9950X',s:'AM5',c:16,t:32,clk:'4.3/5.7 GHz',l3:64,x3d:0,peak:230,gp:110,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:81,st:100,mc:100,yr:2024,tj:95,d:1.1},
+{id:'r9900x',n:'Ryzen 9 9900X',s:'AM5',c:12,t:24,clk:'4.4/5.6 GHz',l3:64,x3d:0,peak:162,gp:90,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:79,st:98,mc:76,yr:2024,tj:95,d:1.1},
+{id:'r9700x',n:'Ryzen 7 9700X',s:'AM5',c:8,t:16,clk:'3.8/5.5 GHz',l3:32,x3d:0,peak:88,gp:70,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:78,st:96,mc:50,yr:2024,tj:95,d:1.1},
+{id:'r9600x',n:'Ryzen 5 9600X',s:'AM5',c:6,t:12,clk:'3.9/5.4 GHz',l3:32,x3d:0,peak:88,gp:60,mem:'DDR5',mmax:5600,pcie:5,ig:1,box:0,g:75,st:94,mc:41,yr:2024,tj:95,d:1.1},
+{id:'r7800x3d',n:'Ryzen 7 7800X3D',s:'AM5',c:8,t:16,clk:'4.2/5.0 GHz',l3:96,x3d:1,peak:88,gp:55,mem:'DDR5',mmax:5200,pcie:5,ig:1,box:0,g:88,st:78,mc:41,yr:2023,tj:89,d:1.3},
+{id:'r7600x',n:'Ryzen 5 7600X',s:'AM5',c:6,t:12,clk:'4.7/5.3 GHz',l3:32,x3d:0,peak:142,gp:65,mem:'DDR5',mmax:5200,pcie:5,ig:1,box:0,g:71,st:84,mc:39,yr:2022,tj:95,d:1.1},
+{id:'r7600',n:'Ryzen 5 7600',s:'AM5',c:6,t:12,clk:'3.8/5.1 GHz',l3:32,x3d:0,peak:88,gp:55,mem:'DDR5',mmax:5200,pcie:5,ig:1,box:1,g:69,st:81,mc:37,yr:2023,tj:95,d:1.1},
+{id:'r5800x3d',n:'Ryzen 7 5800X3D',s:'AM4',c:8,t:16,clk:'3.4/4.5 GHz',l3:96,x3d:1,peak:142,gp:65,mem:'DDR4',mmax:3200,pcie:4,ig:0,box:0,g:72,st:64,mc:33,yr:2022,tj:90,d:1.2},
+{id:'r5700x3d',n:'Ryzen 7 5700X3D',s:'AM4',c:8,t:16,clk:'3.0/4.1 GHz',l3:96,x3d:1,peak:142,gp:60,mem:'DDR4',mmax:3200,pcie:4,ig:0,box:0,g:70,st:62,mc:31,yr:2024,tj:90,d:1.2},
+{id:'r5700x',n:'Ryzen 7 5700X',s:'AM4',c:8,t:16,clk:'3.4/4.6 GHz',l3:32,x3d:0,peak:88,gp:60,mem:'DDR4',mmax:3200,pcie:4,ig:0,box:0,g:60,st:67,mc:34,yr:2022,tj:90,d:1},
+{id:'r5600x',n:'Ryzen 5 5600X',s:'AM4',c:6,t:12,clk:'3.7/4.6 GHz',l3:32,x3d:0,peak:76,gp:55,mem:'DDR4',mmax:3200,pcie:4,ig:0,box:1,g:57,st:68,mc:27,yr:2020,tj:90,d:1},
+{id:'r5600',n:'Ryzen 5 5600',s:'AM4',c:6,t:12,clk:'3.5/4.4 GHz',l3:32,x3d:0,peak:76,gp:50,mem:'DDR4',mmax:3200,pcie:4,ig:0,box:1,g:55,st:66,mc:26,yr:2022,tj:90,d:1},
+{id:'r5500',n:'Ryzen 5 5500',s:'AM4',c:6,t:12,clk:'3.6/4.2 GHz',l3:16,x3d:0,peak:76,gp:45,mem:'DDR4',mmax:3200,pcie:3,ig:0,box:1,g:47,st:62,mc:24,yr:2022,tj:90,d:1},
+{id:'u270kp',n:'Core Ultra 7 270K Plus',s:'LGA1851',c:24,t:24,clk:'3.7/5.5 GHz',l3:36,x3d:0,peak:250,gp:95,mem:'DDR5',mmax:7200,pcie:5,ig:1,box:0,g:82,st:100,mc:96,yr:2026,tj:105,d:1},
+{id:'u250kp',n:'Core Ultra 5 250K Plus',s:'LGA1851',c:18,t:18,clk:'4.2/5.3 GHz',l3:30,x3d:0,peak:159,gp:80,mem:'DDR5',mmax:7200,pcie:5,ig:1,box:0,g:76,st:95,mc:70,yr:2026,tj:105,d:1},
+{id:'u285k',n:'Core Ultra 9 285K',s:'LGA1851',c:24,t:24,clk:'3.7/5.7 GHz',l3:36,x3d:0,peak:250,gp:95,mem:'DDR5',mmax:6400,pcie:5,ig:1,box:0,g:80,st:102,mc:102,yr:2024,tj:105,d:1},
+{id:'u265k',n:'Core Ultra 7 265K',s:'LGA1851',c:20,t:20,clk:'3.9/5.5 GHz',l3:30,x3d:0,peak:250,gp:90,mem:'DDR5',mmax:6400,pcie:5,ig:1,box:0,g:77,st:99,mc:88,yr:2024,tj:105,d:1},
+{id:'u245k',n:'Core Ultra 5 245K',s:'LGA1851',c:14,t:14,clk:'4.2/5.2 GHz',l3:24,x3d:0,peak:159,gp:75,mem:'DDR5',mmax:6400,pcie:5,ig:1,box:0,g:72,st:94,mc:58,yr:2024,tj:105,d:1},
+{id:'i14900k',n:'Core i9-14900K',s:'LGA1700',c:24,t:32,clk:'3.2/6.0 GHz',l3:36,x3d:0,peak:253,gp:140,mem:'DDR4/DDR5',mmax:5600,pcie:5,ig:1,box:0,g:82,st:98,mc:94,yr:2023,tj:100,d:1.05},
+{id:'i14700k',n:'Core i7-14700K',s:'LGA1700',c:20,t:28,clk:'3.4/5.6 GHz',l3:33,x3d:0,peak:253,gp:125,mem:'DDR4/DDR5',mmax:5600,pcie:5,ig:1,box:0,g:80,st:95,mc:84,yr:2023,tj:100,d:1.05},
+{id:'i14600k',n:'Core i5-14600K',s:'LGA1700',c:14,t:20,clk:'3.5/5.3 GHz',l3:24,x3d:0,peak:181,gp:95,mem:'DDR4/DDR5',mmax:5600,pcie:5,ig:1,box:0,g:75,st:89,mc:61,yr:2023,tj:100,d:1.05},
+{id:'i13600k',n:'Core i5-13600K',s:'LGA1700',c:14,t:20,clk:'3.5/5.1 GHz',l3:24,x3d:0,peak:181,gp:95,mem:'DDR4/DDR5',mmax:5600,pcie:5,ig:1,box:0,g:73,st:87,mc:58,yr:2022,tj:100,d:1.05},
+{id:'i14400f',n:'Core i5-14400F',s:'LGA1700',c:10,t:16,clk:'2.5/4.7 GHz',l3:20,x3d:0,peak:148,gp:65,mem:'DDR4/DDR5',mmax:5200,pcie:5,ig:0,box:1,g:62,st:77,mc:40,yr:2024,tj:100,d:1},
+{id:'i13400f',n:'Core i5-13400F',s:'LGA1700',c:10,t:16,clk:'2.5/4.6 GHz',l3:20,x3d:0,peak:148,gp:60,mem:'DDR4/DDR5',mmax:4800,pcie:5,ig:0,box:1,g:60,st:75,mc:36,yr:2023,tj:100,d:1},
+{id:'i12400f',n:'Core i5-12400F',s:'LGA1700',c:6,t:12,clk:'2.5/4.4 GHz',l3:18,x3d:0,peak:117,gp:55,mem:'DDR4/DDR5',mmax:4800,pcie:5,ig:0,box:1,g:57,st:73,mc:29,yr:2022,tj:100,d:1},
+{id:'i12100f',n:'Core i3-12100F',s:'LGA1700',c:4,t:8,clk:'3.3/4.3 GHz',l3:12,x3d:0,peak:89,gp:45,mem:'DDR4/DDR5',mmax:4800,pcie:5,ig:0,box:1,g:50,st:72,mc:19,yr:2022,tj:100,d:1}
+];
+// GPU: g=1440p raster index (RTX 5090=100), rtE=ray tracing efficiency, bw=GB/s, bl=Blender score (approx samples/min)
+const GPUS=[
+{id:'none',n:'None (use integrated graphics)',b:'',vr:2,bw:80,tbp:0,pw:['none',0],len:0,sl:0,g:3,rtE:0,up:'FSR 1',upF:1.15,enc:'Integrated',av1:0,k422:0,bl:300,ai:0.5,t:0,yr:0,arch:'igpu'},
+{id:'rtx5090',n:'GeForce RTX 5090',b:'NVIDIA',vr:32,bw:1792,tbp:575,pw:['12v',4],len:330,sl:3.5,g:100,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:15000,ai:1,t:70,yr:2025,arch:'nv'},
+{id:'rtx4090',n:'GeForce RTX 4090',b:'NVIDIA',vr:24,bw:1008,tbp:450,pw:['12v',4],len:330,sl:3.5,g:82,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:12500,ai:1,t:67,yr:2022,arch:'nv'},
+{id:'rtx5080',n:'GeForce RTX 5080',b:'NVIDIA',vr:16,bw:960,tbp:360,pw:['12v',3],len:320,sl:3,g:67,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:9300,ai:1,t:66,yr:2025,arch:'nv'},
+{id:'rtx4080s',n:'GeForce RTX 4080 Super',b:'NVIDIA',vr:16,bw:736,tbp:320,pw:['12v',3],len:310,sl:3,g:62,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:8600,ai:1,t:65,yr:2024,arch:'nv'},
+{id:'rx7900xtx',n:'Radeon RX 7900 XTX',b:'AMD',vr:24,bw:960,tbp:355,pw:['8p',2],len:320,sl:3,g:60,rtE:.6,up:'FSR 3',upF:1.3,enc:'AMF AV1',av1:1,k422:0,bl:3800,ai:.75,t:72,yr:2022,arch:'amd'},
+{id:'rtx5070ti',n:'GeForce RTX 5070 Ti',b:'NVIDIA',vr:16,bw:896,tbp:300,pw:['12v',3],len:300,sl:3,g:58,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:7400,ai:1,t:64,yr:2025,arch:'nv'},
+{id:'rx9070xt',n:'Radeon RX 9070 XT',b:'AMD',vr:16,bw:640,tbp:304,pw:['8p',2],len:320,sl:3,g:57,rtE:.8,up:'FSR 4',upF:1.45,enc:'AMF AV1',av1:1,k422:0,bl:4200,ai:.8,t:66,yr:2025,arch:'amd'},
+{id:'rx9070',n:'Radeon RX 9070',b:'AMD',vr:16,bw:640,tbp:220,pw:['8p',2],len:290,sl:2.5,g:50,rtE:.8,up:'FSR 4',upF:1.45,enc:'AMF AV1',av1:1,k422:0,bl:3600,ai:.8,t:62,yr:2025,arch:'amd'},
+{id:'rtx5070',n:'GeForce RTX 5070',b:'NVIDIA',vr:12,bw:672,tbp:250,pw:['12v',2],len:260,sl:2.5,g:46,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:6000,ai:1,t:65,yr:2025,arch:'nv'},
+{id:'rtx4070s',n:'GeForce RTX 4070 Super',b:'NVIDIA',vr:12,bw:504,tbp:220,pw:['12v',2],len:260,sl:2.5,g:45,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:6100,ai:1,t:64,yr:2024,arch:'nv'},
+{id:'rx7800xt',n:'Radeon RX 7800 XT',b:'AMD',vr:16,bw:624,tbp:263,pw:['8p',2],len:280,sl:2.5,g:41,rtE:.6,up:'FSR 3',upF:1.3,enc:'AMF AV1',av1:1,k422:0,bl:2100,ai:.75,t:68,yr:2023,arch:'amd'},
+{id:'rtx4070',n:'GeForce RTX 4070',b:'NVIDIA',vr:12,bw:504,tbp:200,pw:['8p',1],len:245,sl:2.5,g:38,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:5200,ai:1,t:63,yr:2023,arch:'nv'},
+{id:'rtx5060ti16',n:'GeForce RTX 5060 Ti 16 GB',b:'NVIDIA',vr:16,bw:448,tbp:180,pw:['8p',1],len:230,sl:2,g:34,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:4300,ai:1,t:62,yr:2025,arch:'nv'},
+{id:'rtx5060ti8',n:'GeForce RTX 5060 Ti 8 GB',b:'NVIDIA',vr:8,bw:448,tbp:180,pw:['8p',1],len:230,sl:2,g:32,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:4100,ai:1,t:62,yr:2025,arch:'nv'},
+{id:'rx9060xt16',n:'Radeon RX 9060 XT 16 GB',b:'AMD',vr:16,bw:320,tbp:160,pw:['8p',1],len:240,sl:2,g:32,rtE:.8,up:'FSR 4',upF:1.45,enc:'AMF AV1',av1:1,k422:0,bl:2100,ai:.8,t:62,yr:2025,arch:'amd'},
+{id:'rtx3070',n:'GeForce RTX 3070',b:'NVIDIA',vr:8,bw:448,tbp:220,pw:['8p',2],len:270,sl:2,g:30,rtE:.85,up:'DLSS 4',upF:1.4,enc:'NVENC H.264/HEVC',av1:0,k422:0,bl:3600,ai:1,t:70,yr:2020,arch:'nv'},
+{id:'rtx4060ti',n:'GeForce RTX 4060 Ti 8 GB',b:'NVIDIA',vr:8,bw:288,tbp:160,pw:['8p',1],len:230,sl:2,g:29,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:3800,ai:1,t:63,yr:2023,arch:'nv'},
+{id:'rtx5060',n:'GeForce RTX 5060',b:'NVIDIA',vr:8,bw:448,tbp:145,pw:['8p',1],len:200,sl:2,g:27,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:3500,ai:1,t:62,yr:2025,arch:'nv'},
+{id:'arcb580',n:'Arc B580',b:'Intel',vr:12,bw:456,tbp:190,pw:['8p',1],len:272,sl:2,g:26,rtE:.8,up:'XeSS 2',upF:1.4,enc:'Intel AV1',av1:1,k422:0,bl:2000,ai:.7,t:68,yr:2024,arch:'intel'},
+{id:'rtx4060',n:'GeForce RTX 4060',b:'NVIDIA',vr:8,bw:272,tbp:115,pw:['8p',1],len:200,sl:2,g:22,rtE:.95,up:'DLSS 4',upF:1.45,enc:'NVENC AV1',av1:1,k422:0,bl:2900,ai:1,t:62,yr:2023,arch:'nv'},
+{id:'arcb570',n:'Arc B570',b:'Intel',vr:10,bw:380,tbp:150,pw:['8p',1],len:250,sl:2,g:22,rtE:.8,up:'XeSS 2',upF:1.4,enc:'Intel AV1',av1:1,k422:0,bl:1700,ai:.7,t:66,yr:2025,arch:'intel'},
+{id:'rx7600',n:'Radeon RX 7600',b:'AMD',vr:8,bw:288,tbp:165,pw:['8p',1],len:205,sl:2,g:20,rtE:.6,up:'FSR 3',upF:1.3,enc:'AMF AV1',av1:1,k422:0,bl:1100,ai:.7,t:70,yr:2023,arch:'amd'},
+{id:'rtx5050',n:'GeForce RTX 5050',b:'NVIDIA',vr:8,bw:320,tbp:130,pw:['8p',1],len:200,sl:2,g:19,rtE:1,up:'DLSS 4',upF:1.45,enc:'NVENC AV1, 4:2:2 decode',av1:1,k422:1,bl:2600,ai:1,t:62,yr:2025,arch:'nv'},
+{id:'rtx3060',n:'GeForce RTX 3060 12 GB',b:'NVIDIA',vr:12,bw:360,tbp:170,pw:['8p',1],len:230,sl:2,g:19,rtE:.85,up:'DLSS 4',upF:1.4,enc:'NVENC H.264/HEVC',av1:0,k422:0,bl:2200,ai:1,t:68,yr:2021,arch:'nv'},
+{id:'rx6600',n:'Radeon RX 6600',b:'AMD',vr:8,bw:224,tbp:132,pw:['8p',1],len:200,sl:2,g:16,rtE:.5,up:'FSR 3',upF:1.3,enc:'AMF H.264/HEVC',av1:0,k422:0,bl:700,ai:.6,t:68,yr:2021,arch:'amd'},
+{id:'gtx1660s',n:'GeForce GTX 1660 Super',b:'NVIDIA',vr:6,bw:336,tbp:125,pw:['8p',1],len:230,sl:2,g:12,rtE:0,up:'FSR 3',upF:1.25,enc:'NVENC H.264/HEVC',av1:0,k422:0,bl:650,ai:.6,t:70,yr:2019,arch:'nv'}
+];
+// Boards: vrm 1 entry/2 mid/3 high, share={m2:n drives, sata:ports disabled}
+const BOARDS=[
+{id:'x870ee',n:'ASUS ROG Strix X870E-E Gaming WiFi',s:'AM5',ch:'X870E',ff:'ATX',mem:'DDR5',sl:4,max:256,mmax:8000,m2:5,m2g:5,sata:4,vrm:3,fl:1,wifi:1,cpuc:2,yr:2024},
+{id:'x870tom',n:'MSI MAG X870 Tomahawk WiFi',s:'AM5',ch:'X870',ff:'ATX',mem:'DDR5',sl:4,max:256,mmax:8000,m2:4,m2g:5,sata:4,vrm:3,fl:1,wifi:1,cpuc:2,yr:2024},
+{id:'b850elite',n:'Gigabyte B850 Aorus Elite WiFi7',s:'AM5',ch:'B850',ff:'ATX',mem:'DDR5',sl:4,max:256,mmax:8000,m2:3,m2g:5,sata:4,vrm:2,fl:1,wifi:1,cpuc:2,yr:2025},
+{id:'b650mplus',n:'MSI B650M Gaming Plus WiFi',s:'AM5',ch:'B650',ff:'mATX',mem:'DDR5',sl:4,max:192,mmax:6400,m2:2,m2g:4,sata:4,vrm:2,fl:1,wifi:1,cpuc:1,yr:2023},
+{id:'b650mhdv',n:'ASRock B650M-HDV/M.2',s:'AM5',ch:'B650',ff:'mATX',mem:'DDR5',sl:2,max:96,mmax:6400,m2:2,m2g:5,sata:4,vrm:1,fl:0,wifi:0,cpuc:1,yr:2022},
+{id:'b650ei',n:'ASUS ROG Strix B650E-I Gaming WiFi',s:'AM5',ch:'B650E',ff:'ITX',mem:'DDR5',sl:2,max:96,mmax:8000,m2:2,m2g:5,sata:2,vrm:3,fl:1,wifi:1,cpuc:1,yr:2022},
+{id:'b550tom',n:'MSI MAG B550 Tomahawk',s:'AM4',ch:'B550',ff:'ATX',mem:'DDR4',sl:4,max:128,mmax:4866,m2:2,m2g:4,sata:6,vrm:2,fl:1,wifi:0,cpuc:2,yr:2020,share:{m2:2,sata:2}},
+{id:'b550mds3h',n:'Gigabyte B550M DS3H',s:'AM4',ch:'B550',ff:'mATX',mem:'DDR4',sl:4,max:128,mmax:4733,m2:2,m2g:4,sata:4,vrm:1,fl:0,wifi:0,cpuc:1,yr:2020,share:{m2:2,sata:2}},
+{id:'a520mhdv',n:'ASRock A520M-HDV',s:'AM4',ch:'A520',ff:'mATX',mem:'DDR4',sl:2,max:64,mmax:4733,m2:1,m2g:3,sata:4,vrm:1,fl:0,wifi:0,cpuc:1,yr:2020},
+{id:'z790e',n:'ASUS ROG Strix Z790-E Gaming WiFi II',s:'LGA1700',ch:'Z790',ff:'ATX',mem:'DDR5',sl:4,max:192,mmax:8000,m2:5,m2g:5,sata:4,vrm:3,fl:1,wifi:1,cpuc:2,yr:2023},
+{id:'b760ma',n:'MSI PRO B760M-A WiFi (DDR5)',s:'LGA1700',ch:'B760',ff:'mATX',mem:'DDR5',sl:4,max:192,mmax:6800,m2:2,m2g:4,sata:4,vrm:2,fl:1,wifi:1,cpuc:1,yr:2023},
+{id:'b760mds3h',n:'Gigabyte B760M DS3H DDR4',s:'LGA1700',ch:'B760',ff:'mATX',mem:'DDR4',sl:4,max:128,mmax:5333,m2:2,m2g:4,sata:4,vrm:1,fl:0,wifi:0,cpuc:1,yr:2023},
+{id:'h610me',n:'MSI PRO H610M-E DDR4',s:'LGA1700',ch:'H610',ff:'mATX',mem:'DDR4',sl:2,max:64,mmax:3200,m2:1,m2g:3,sata:4,vrm:1,fl:0,wifi:0,cpuc:1,yr:2022},
+{id:'z890tom',n:'MSI MAG Z890 Tomahawk WiFi',s:'LGA1851',ch:'Z890',ff:'ATX',mem:'DDR5',sl:4,max:256,mmax:9200,m2:4,m2g:5,sata:4,vrm:3,fl:1,wifi:1,cpuc:2,yr:2024},
+{id:'b860tuf',n:'ASUS TUF Gaming B860-Plus WiFi',s:'LGA1851',ch:'B860',ff:'ATX',mem:'DDR5',sl:4,max:256,mmax:8200,m2:3,m2g:5,sata:4,vrm:2,fl:1,wifi:1,cpuc:2,yr:2025},
+{id:'b860m',n:'Gigabyte B860M Gaming WiFi6',s:'LGA1851',ch:'B860',ff:'mATX',mem:'DDR5',sl:4,max:256,mmax:8000,m2:2,m2g:4,sata:4,vrm:1,fl:0,wifi:1,cpuc:1,yr:2025}
+];
+const RAMS=[
+{id:'d4-1x8',n:'8 GB (1×8) DDR4-3200 CL16',t:'DDR4',cap:8,k:1,sp:3200,cl:16,h:34},
+{id:'d4-1x16',n:'16 GB (1×16) DDR4-3200 CL16',t:'DDR4',cap:16,k:1,sp:3200,cl:16,h:34},
+{id:'d4-2x8',n:'16 GB (2×8) DDR4-3200 CL16',t:'DDR4',cap:8,k:2,sp:3200,cl:16,h:34},
+{id:'d4-2x16',n:'32 GB (2×16) DDR4-3600 CL18',t:'DDR4',cap:16,k:2,sp:3600,cl:18,h:44},
+{id:'d4-2x32',n:'64 GB (2×32) DDR4-3200 CL16',t:'DDR4',cap:32,k:2,sp:3200,cl:16,h:34},
+{id:'d5-1x8',n:'8 GB (1×8) DDR5-4800 CL40',t:'DDR5',cap:8,k:1,sp:4800,cl:40,h:31},
+{id:'d5-1x16',n:'16 GB (1×16) DDR5-5600 CL40',t:'DDR5',cap:16,k:1,sp:5600,cl:40,h:31},
+{id:'d5-2x8',n:'16 GB (2×8) DDR5-5600 CL36',t:'DDR5',cap:8,k:2,sp:5600,cl:36,h:34},
+{id:'d5-2x16',n:'32 GB (2×16) DDR5-6000 CL30',t:'DDR5',cap:16,k:2,sp:6000,cl:30,h:35},
+{id:'d5-2x16t',n:'32 GB (2×16) DDR5-6400 CL32 RGB',t:'DDR5',cap:16,k:2,sp:6400,cl:32,h:44},
+{id:'d5-2x24',n:'48 GB (2×24) DDR5-6000 CL30',t:'DDR5',cap:24,k:2,sp:6000,cl:30,h:35},
+{id:'d5-2x32',n:'64 GB (2×32) DDR5-6000 CL30',t:'DDR5',cap:32,k:2,sp:6000,cl:30,h:35},
+{id:'d5-2x48',n:'96 GB (2×48) DDR5-6400 CL32',t:'DDR5',cap:48,k:2,sp:6400,cl:32,h:44},
+{id:'d5-4x32',n:'128 GB (4×32) DDR5-5600 CL40',t:'DDR5',cap:32,k:4,sp:5600,cl:40,h:35}
+];
+const DRIVES=[
+{id:'none',n:'None',t:'none'},
+{id:'hdd1',n:'Seagate BarraCuda 1 TB HDD (7200 rpm)',t:'hdd',cap:1000,r:200,ff:'3.5'},
+{id:'hdd4',n:'WD Blue 4 TB HDD (5400 rpm)',t:'hdd',cap:4000,r:180,ff:'3.5'},
+{id:'870evo',n:'Samsung 870 EVO 1 TB SATA SSD',t:'sata',cap:1000,r:560,ff:'2.5'},
+{id:'nv3',n:'Kingston NV3 1 TB NVMe Gen4',t:'nvme',gen:4,cap:1000,r:6000,ff:'m2'},
+{id:'p3p',n:'Crucial P3 Plus 2 TB NVMe Gen4',t:'nvme',gen:4,cap:2000,r:5000,ff:'m2'},
+{id:'sn850x',n:'WD Black SN850X 2 TB NVMe Gen4',t:'nvme',gen:4,cap:2000,r:7300,ff:'m2'},
+{id:'990pro',n:'Samsung 990 Pro 2 TB NVMe Gen4',t:'nvme',gen:4,cap:2000,r:7450,ff:'m2'},
+{id:'sn5000',n:'WD Blue SN5000 1 TB NVMe Gen4',t:'nvme',gen:4,cap:1000,r:5150,ff:'m2'},
+{id:'t705',n:'Crucial T705 2 TB NVMe Gen5',t:'nvme',gen:5,cap:2000,r:14500,ff:'m2'},
+{id:'9100pro',n:'Samsung 9100 Pro 2 TB NVMe Gen5',t:'nvme',gen:5,cap:2000,r:14700,ff:'m2'}
+];
+// PSU: eff factor on usable watts (generic units can't hold their label)
+const PSUS=[
+{id:'gen500',n:'Generic 500 W (no 80 Plus rating)',w:500,e:'None',atx3:0,n12:0,p8:1,sata:4,ff:'ATX',use:.8,cpuc:1},
+{id:'cx550',n:'Corsair CX550 (80+ Bronze)',w:550,e:'Bronze',atx3:0,n12:0,p8:2,sata:6,ff:'ATX',use:1,cpuc:1},
+{id:'mwe650',n:'Cooler Master MWE Bronze 650 V3',w:650,e:'Bronze',atx3:1,n12:0,p8:2,sata:6,ff:'ATX',use:1,cpuc:2},
+{id:'rm650e',n:'Corsair RM650e (Gold, ATX 3.1)',w:650,e:'Gold',atx3:1,n12:1,p8:2,sata:7,ff:'ATX',use:1,cpuc:2},
+{id:'rm750e',n:'Corsair RM750e (Gold, ATX 3.1)',w:750,e:'Gold',atx3:1,n12:1,p8:3,sata:7,ff:'ATX',use:1,cpuc:2},
+{id:'a850g',n:'MSI MPG A850G PCIE5 (Gold, ATX 3.1)',w:850,e:'Gold',atx3:1,n12:1,p8:4,sata:8,ff:'ATX',use:1,cpuc:2},
+{id:'rm1000x',n:'Corsair RM1000x (Gold, ATX 3.1)',w:1000,e:'Gold',atx3:1,n12:1,p8:4,sata:12,ff:'ATX',use:1,cpuc:2},
+{id:'px1200',n:'Seasonic Vertex PX-1200 (Platinum, ATX 3.1)',w:1200,e:'Platinum',atx3:1,n12:1,p8:4,sata:12,ff:'ATX',use:1,cpuc:2},
+{id:'sf750',n:'Corsair SF750 (SFX, Platinum, ATX 3.1)',w:750,e:'Platinum',atx3:1,n12:1,p8:2,sata:8,ff:'SFX',use:1,cpuc:2}
+];
+// Cooler: cap = watts it can hold near 85 C at 22 C room; rc = RAM height clearance (mm)
+const ALLS=['AM4','AM5','LGA1700','LGA1851'];
+const COOLERS=[
+{id:'box',n:'Boxed cooler (comes with the CPU)',t:'box',sk:ALLS,h:60,cap:95,n0:32,rc:99},
+{id:'nhl9',n:'Noctua NH-L9a (low profile)',t:'air',sk:['AM4','AM5'],h:37,cap:90,n0:30,rc:99},
+{id:'se214',n:'ID-Cooling SE-214-XT',t:'air',sk:ALLS,h:150,cap:150,n0:29,rc:99},
+{id:'ak400',n:'DeepCool AK400',t:'air',sk:ALLS,h:155,cap:180,n0:27,rc:99},
+{id:'pa120',n:'Thermalright Peerless Assassin 120 SE',t:'air',sk:ALLS,h:155,cap:220,n0:26,rc:99},
+{id:'nhd15',n:'Noctua NH-D15 G2',t:'air',sk:ALLS,h:168,cap:265,n0:24,rc:32},
+{id:'lf240',n:'Arctic Liquid Freezer III 240 (AIO)',t:'aio',sk:ALLS,h:0,rad:240,cap:250,n0:27,rc:99},
+{id:'lf360',n:'Arctic Liquid Freezer III 360 (AIO)',t:'aio',sk:ALLS,h:0,rad:360,cap:300,n0:25,rc:99},
+{id:'kr360',n:'NZXT Kraken 360 (AIO)',t:'aio',sk:ALLS,h:0,rad:360,cap:290,n0:26,rc:99}
+];
+// Case: air 0 great..3 poor; rad sizes supported; psu form factors; slots = expansion slots
+const CASES=[
+{id:'lan216',n:'Lian Li Lancool 216',ff:['ATX','mATX','ITX'],gl:392,ch:180,rad:[360,280,240],psu:['ATX','SFX'],b35:2,b25:3,air:0,slots:7},
+{id:'h5flow',n:'NZXT H5 Flow (2024)',ff:['ATX','mATX','ITX'],gl:365,ch:165,rad:[360,280,240],psu:['ATX','SFX'],b35:1,b25:2,air:1,slots:7},
+{id:'4000d',n:'Corsair 4000D Airflow',ff:['ATX','mATX','ITX'],gl:360,ch:170,rad:[360,280,240],psu:['ATX','SFX'],b35:2,b25:2,air:1,slots:7},
+{id:'north',n:'Fractal Design North',ff:['ATX','mATX','ITX'],gl:355,ch:170,rad:[360,280,240],psu:['ATX','SFX'],b35:2,b25:2,air:1,slots:7},
+{id:'o11evo',n:'Lian Li O11 Dynamic EVO (glass)',ff:['ATX','mATX','ITX'],gl:426,ch:167,rad:[360,280,240],psu:['ATX','SFX'],b35:2,b25:4,air:2,slots:8},
+{id:'popmini',n:'Fractal Design Pop Mini Air',ff:['mATX','ITX'],gl:405,ch:170,rad:[280,240],psu:['ATX','SFX'],b35:2,b25:2,air:1,slots:5},
+{id:'ch360',n:'DeepCool CH360 (mATX mesh)',ff:['mATX','ITX'],gl:320,ch:165,rad:[360,240],psu:['ATX','SFX'],b35:2,b25:2,air:1,slots:4},
+{id:'budget',n:'Budget glass-front mATX case, 1 fan',ff:['mATX','ITX'],gl:300,ch:150,rad:[240],psu:['ATX'],b35:1,b25:2,air:3,slots:4},
+{id:'nr200p',n:'Cooler Master NR200P (ITX)',ff:['ITX'],gl:330,ch:155,rad:[280,240],psu:['SFX'],b35:1,b25:3,air:1,slots:3}
+];
+// Games: a = GPU-bound FPS for index 100 at 1440p High, c = CPU cap for gaming index 100, v/m = VRAM/RAM need (GB) at 1440p High
+const GAMES=[
+{id:'gta5',n:'GTA 5 Enhanced',a:240,c:200,v:6.5,m:12,rt:.72,up:1},
+{id:'rdr2',n:'Red Dead Redemption 2',a:185,c:230,v:6.5,m:12,rt:0,up:1},
+{id:'cp77',n:'Cyberpunk 2077',a:200,c:220,v:8,m:14,rt:.42,up:1},
+{id:'bmw',n:'Black Myth: Wukong',a:135,c:210,v:8,m:14,rt:.45,up:1},
+{id:'fh5',n:'Forza Horizon 5',a:250,c:300,v:8,m:12,rt:.85,up:1},
+{id:'sottr',n:'Shadow of the Tomb Raider',a:300,c:340,v:6,m:10,rt:.78,up:1},
+{id:'cs2',n:'Counter-Strike 2',a:650,c:620,v:3.5,m:10,rt:0,up:0,es:1},
+{id:'val',n:'Valorant',a:1100,c:900,v:2,m:8,rt:0,up:0,es:1}
+];
+const RES={1080:{f:1.55,e:.95,v:-1,l:'1080p'},1440:{f:1,e:1,v:0,l:'1440p'},2160:{f:.58,e:1.03,v:2,l:'4K'}};
+const PST={Medium:{f:1.35,fe:1.15,v:-1.5},High:{f:1,fe:1,v:0},Ultra:{f:.78,fe:.9,v:1.5}};
+const PRESETS=[
+{n:'Budget 1080p',p:{cpu:'r5600',mb:'b550mds3h',ram:'d4-2x8',gpu:'rtx5060',d1:'nv3',d2:'none',psu:'cx550',cool:'box',case:'ch360'},res:1080},
+{n:'Sweet spot 1440p',p:{cpu:'r9600x',mb:'b850elite',ram:'d5-2x16',gpu:'rx9070xt',d1:'sn850x',d2:'none',psu:'rm750e',cool:'pa120',case:'lan216'},res:1440},
+{n:'High-end 4K',p:{cpu:'r9850x3d',mb:'x870ee',ram:'d5-2x32',gpu:'rtx5090',d1:'990pro',d2:'t705',psu:'px1200',cool:'lf360',case:'lan216'},res:2160},
+{n:'Creator workstation',p:{cpu:'r9950x',mb:'x870tom',ram:'d5-2x48',gpu:'rtx5080',d1:'9100pro',d2:'hdd4',psu:'rm1000x',cool:'lf360',case:'north'},res:1440},
+{n:'Mismatched example',p:{cpu:'i14700k',mb:'h610me',ram:'d4-1x8',gpu:'rtx5070',d1:'hdd1',d2:'none',psu:'gen500',cool:'ak400',case:'budget'},res:1440}
+];
+const CATS=[
+{k:'cpu',l:'Processor',list:CPUS,spec:c=>`${c.s} · ${c.c} cores / ${c.t} threads · ${c.clk} · up to ${c.peak} W${c.ig?'':' · no graphics'}${c.box?' · cooler in box':''}`},
+{k:'mb',l:'Motherboard',list:BOARDS,spec:b=>`${b.s} · ${b.ch} · ${b.ff} · ${b.mem}, ${b.sl} slots up to ${b.max} GB · ${b.m2} M.2 · VRM ${['','entry','mid','high'][b.vrm]}${b.wifi?' · Wi-Fi':''}`},
+{k:'ram',l:'Memory',list:RAMS,spec:r=>`${r.t} · ${r.k} stick${r.k>1?'s':''} · ${r.sp} MT/s CL${r.cl} · ${r.h} mm tall`},
+{k:'gpu',l:'Graphics card',list:GPUS,spec:g=>g.id=='none'?'Uses the processor\'s graphics, if it has any':`${g.vr} GB VRAM · ${g.tbp} W · ${g.len} mm, ${g.sl} slots · ${g.pw[0]=='12v'?'12V-2x6 power':g.pw[1]+'× 8-pin power'} · ${g.up}`},
+{k:'d1',l:'Drive 1',list:DRIVES,spec:d=>d.t=='none'?'':`${d.t=='nvme'?'M.2 NVMe Gen'+d.gen:d.t=='sata'?'2.5" SATA SSD':'3.5" hard drive'} · ${d.r.toLocaleString()} MB/s read`},
+{k:'d2',l:'Drive 2',list:DRIVES,spec:d=>d.t=='none'?'Optional':`${d.t=='nvme'?'M.2 NVMe Gen'+d.gen:d.t=='sata'?'2.5" SATA SSD':'3.5" hard drive'} · ${d.r.toLocaleString()} MB/s read`},
+{k:'psu',l:'Power supply',list:PSUS,spec:p=>`${p.w} W · ${p.e} · ${p.ff}${p.atx3?' · ATX 3.x':''}${p.n12?' · native 12V-2x6':''} · ${p.p8}× 8-pin PCIe`},
+{k:'cool',l:'CPU cooler',list:COOLERS,spec:c=>`${c.t=='aio'?c.rad+' mm radiator':c.t=='box'?'Only for CPUs that include one':c.h+' mm tall'} · handles about ${c.cap} W`},
+{k:'case',l:'Case',list:CASES,spec:c=>`${c.ff.join(', ')} · GPU up to ${c.gl} mm · cooler up to ${c.ch} mm · ${['excellent','good','average','poor'][c.air]} airflow`}
+];
+
+// ---------- STATE ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={p:{...PRESETS[1].p},res:1440,pst:'High',rt:false,up:false,room:30};
+try{const v=JSON.parse(localStorage.getItem('pcb1')||'null');if(v&&v.p)S={...S,...v,p:{...S.p,...v.p}}}catch(e){}
+const save=()=>{try{localStorage.setItem('pcb1',JSON.stringify(S))}catch(e){}};
+const find=(list,id)=>list.find(x=>x.id==id)||list[0];
+const B=()=>({cpu:find(CPUS,S.p.cpu),mb:find(BOARDS,S.p.mb),ram:find(RAMS,S.p.ram),gpu:find(GPUS,S.p.gpu),d1:find(DRIVES,S.p.d1),d2:find(DRIVES,S.p.d2),psu:find(PSUS,S.p.psu),cool:find(COOLERS,S.p.cool),case:find(CASES,S.p.case)});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const r0=x=>Math.round(x);
+
+// ---------- MODEL ----------
+function gpuOf(b){ // integrated graphics if no card
+  if(b.gpu.id!='none')return b.gpu;
+  return {...b.gpu,g:b.cpu.ig?3:0,n:b.cpu.ig?'Integrated graphics':'No graphics'};
+}
+function ramTot(b){return b.ram.cap*b.ram.k}
+function memF(b){
+  const r=b.ram,c=b.cpu;let f=1;
+  const sp=Math.min(r.sp,b.mb.mmax);
+  if(r.t=='DDR5')f=1+clamp((sp-6000)/6000,-.25,.15)*(c.x3d?.08:.16);
+  else f=1+clamp((sp-3600)/3600,-.25,.15)*(c.x3d?.08:.16);
+  if(c.s=='LGA1700'&&r.t=='DDR4')f*=.94;
+  if(r.k==1)f*=.86;
+  return f;
+}
+function power(b){
+  const g=gpuOf(b),c=b.cpu;
+  const other=45+(b.d1.t=='hdd'?8:4)+(b.d2.t=='none'?0:6)+(b.cool.t=='aio'?8:3);
+  const idle=r0(35+(c.x3d||c.s=='AM5'?10:0)+(g.tbp?15:0)+(b.d1.t=='hdd'||b.d2.t=='hdd'?5:0));
+  const game=r0(c.gp+g.tbp*.92+other);
+  const peak=r0(c.peak+g.tbp+other);
+  const spike=r0(c.peak+g.tbp*(g.tbp>400?1.15:1.3)+other);
+  let rec=Math.ceil((c.peak+g.tbp*1.15+other)*1.25/50)*50;
+  rec=[450,550,650,750,850,1000,1200,1300,1600].find(x=>x>=rec)||1600;
+  const usable=b.psu.w*b.psu.use;
+  return {idle,game,peak,spike,rec,load:peak/usable,usable};
+}
+function caseHeat(b){return [0,2,5,9][b.case.air]}
+function cpuTemp(b,watts){
+  const c=b.cpu,k=b.cool,room=S.room;
+  if(b.cool.id=='box'&&!c.box)return null;
+  const gheat=gpuOf(b).tbp/100*(k.t=='aio'?0.6:1.4);
+  const R=55/k.cap*c.d;
+  let t=room+8+watts*R+caseHeat(b)+gheat;
+  const thr=t>c.tj;
+  return {t:r0(Math.min(t,c.tj)),raw:t,thr};
+}
+function gpuTemp(b){
+  const g=gpuOf(b);if(!g.tbp)return null;
+  const t=g.t+(S.room-22)*.9+caseHeat(b)*.9+(b.case.ff.length==1?4:0);
+  return {t:r0(t),hot:r0(t+14)};
+}
+function vrmCap(b){return [0,130,200,320][b.mb.vrm]}
+function gameFps(b,gm,res,pst){
+  const g=gpuOf(b),c=b.cpu,R=RES[res],P=PST[pst];
+  if(!g.g)return null;
+  const gr=100*Math.pow(g.g/100,R.e);
+  let gf=gm.a*R.f*(gm.es?P.fe:P.f)*gr/100;
+  let cap=gm.c*c.g/100*memF(b);
+  let rtNA=false;
+  if(S.rt&&gm.rt){ if(!g.rtE)rtNA=true; else{gf*=Math.max(.12,1-(1-gm.rt)/g.rtE);cap*=.88} }
+  if(S.up&&gm.up&&g.upF) gf*=g.upF;
+  if(g.id=='none'){gf*=b.ram.k==1?.7:1}
+  const lim=gf<=cap?'GPU':'CPU';
+  let raw=Math.min(gf,cap);
+  const vNeed=Math.max(1.5,gm.v+R.v+P.v*(gm.es?.3:1)+(S.rt&&gm.rt&&!rtNA?1.5:0)-(S.up&&gm.up?.5:0));
+  const vr=g.id=='none'?Math.min(4,ramTot(b)/4):g.vr;
+  const vp=vr>=vNeed?1:Math.max(.35,1-(1-vr/vNeed)*1.8);
+  const mNeed=gm.m+(vp<1?2:0)+(g.id=='none'?2:0);
+  const mt=ramTot(b);
+  const mp=mt>=mNeed?1:Math.max(.5,1-(1-mt/mNeed)*.9);
+  const fps=raw*vp*mp;
+  const low=fps*(lim=='GPU'?.78:.68)*(vp<1?.8:1)*(mp<1?.8:1)*(b.ram.k==1?.92:1);
+  const rough=vp<1||mp<1||g.g<14||g.id=='none';
+  const u=rough?.25:.12;
+  return {fps,low,lo:fps*(1-u),hi:fps*(1+u*.8),lim,gf,cap,vNeed,vr,vp,mp,rough,rtNA};
+}
+
+// ---------- COMPATIBILITY ----------
+function check(b){
+  const E=[],W=[],N=[],bad={};
+  const e=(t,d,...p)=>{E.push([t,d]);p.forEach(x=>bad[x]='err')};
+  const w=(t,d,...p)=>{W.push([t,d]);p.forEach(x=>{if(!bad[x])bad[x]='warn'})};
+  const n=(t,d)=>N.push([t,d]);
+  const c=b.cpu,m=b.mb,r=b.ram,g=b.gpu,ps=b.psu,k=b.cool,cs=b.case;
+  const drives=[b.d1,b.d2].filter(d=>d.t!='none');
+  const m2=drives.filter(d=>d.ff=='m2').length,sata=drives.filter(d=>d.t!='nvme').length;
+  const pw=power(b);
+  if(c.s!=m.s)e('Processor does not fit the motherboard',`${c.n} uses socket ${c.s}; the ${m.n} has ${m.s}.`,'cpu','mb');
+  if(!c.mem.includes(m.mem))e('Memory type not supported',`${c.n} supports ${c.mem}; this board uses ${m.mem}.`,'cpu','mb');
+  if(r.t!=m.mem)e('Wrong memory type',`This board takes ${m.mem}, but the kit is ${r.t}. The sticks will not physically fit.`,'ram','mb');
+  if(r.k>m.sl)e('Too many memory sticks',`The kit has ${r.k} sticks; the board has ${m.sl} slots.`,'ram','mb');
+  if(ramTot(b)>m.max)e('Too much memory for this board',`${ramTot(b)} GB is over the board's ${m.max} GB limit.`,'ram','mb');
+  if(!cs.ff.includes(m.ff))e('Motherboard does not fit the case',`The ${cs.n} takes ${cs.ff.join(', ')}; this board is ${m.ff}.`,'mb','case');
+  if(g.id!='none'&&g.len>cs.gl)e('Graphics card too long for the case',`Typical ${g.n} models are about ${g.len} mm; this case fits up to ${cs.gl} mm.`,'gpu','case');
+  if(g.id!='none'&&Math.ceil(g.sl)>cs.slots-(m.ff=='ITX'?0:1)&&cs.slots<=3)e('Graphics card too thick',`The card takes ${g.sl} slots; this case has ${cs.slots}.`,'gpu','case');
+  if(k.t!='aio'&&k.h>cs.ch)e('Cooler too tall for the case',`${k.n} is ${k.h} mm; the case allows ${cs.ch} mm.`,'cool','case');
+  if(k.t=='aio'&&!cs.rad.includes(k.rad))e('Radiator does not fit',`The case has no mount for a ${k.rad} mm radiator.`,'cool','case');
+  if(!k.sk.includes(c.s))e('Cooler does not support this socket',`${k.n} mounts on ${k.sk.join(', ')} only.`,'cool','cpu');
+  if(k.id=='box'&&!c.box)e('No cooler in the box',`${c.n} ships without a cooler. Pick one.`,'cool','cpu');
+  if(!cs.psu.includes(ps.ff))e('Power supply does not fit the case',`This case takes ${cs.psu.join(' or ')} power supplies; this one is ${ps.ff}.`,'psu','case');
+  if(pw.peak>pw.usable)e('Power supply too weak',`Peak draw is about ${pw.peak} W; this unit can safely give about ${r0(pw.usable)} W.`,'psu','gpu');
+  if(g.id!='none'){
+    if(g.pw[0]=='12v'&&!ps.n12&&ps.p8<g.pw[1])e('Missing graphics power cables',`The card needs a 12V-2x6 cable, or ${g.pw[1]} × 8-pin through the included adapter; this unit has ${ps.p8} × 8-pin.`,'psu','gpu');
+    if(g.pw[0]=='8p'&&ps.p8<g.pw[1])e('Missing graphics power cables',`The card needs ${g.pw[1]} × 8-pin; this unit has ${ps.p8}.`,'psu','gpu');
+  }
+  if(m2>m.m2)e('Not enough M.2 slots',`${m2} M.2 drives, but the board has ${m.m2} slot${m.m2>1?'s':''}.`,'d1','d2','mb');
+  const b35=drives.filter(d=>d.ff=='3.5').length;
+  if(b35>cs.b35)e('Not enough 3.5" bays',`The case has ${cs.b35} bay${cs.b35>1?'s':''} for hard drives.`,'d1','d2','case');
+  if(!drives.length)e('No storage','Add at least one drive for Windows and games.','d1');
+  if(g.id=='none'&&!c.ig)e('No graphics output',`${c.n} has no built-in graphics, so the PC needs a graphics card.`,'gpu','cpu');
+
+  // warnings
+  const rt=ramTot(b);
+  if(rt<16)w(`Only ${rt} GB of RAM`,`Modern games want 16 GB or more (GTA 5 Enhanced uses 11 to 13 GB at 1080p).${g.vr>rt?` Your card has ${g.vr} GB of VRAM, more than the system RAM, which is a lopsided build.`:''}`,'ram');
+  else if(g.id!='none'&&g.vr>=16&&rt<32)w('RAM is light for this card',`A ${g.vr} GB card at high settings pairs best with 32 GB of RAM.`,'ram');
+  if(r.k==1)w('Single memory stick','One stick runs in single-channel mode and costs about 10 to 20% in CPU-heavy games. Use two.','ram');
+  if(g.id!='none'){
+    const gm=GAMES.find(x=>x.id=='cp77'),f=gameFps(b,gm,S.res,S.pst);
+    if(f&&f.vp<1)w('VRAM is short for these settings',`At ${RES[S.res].l} ${S.pst}, heavy games need about ${f.vNeed.toFixed(0)} GB; the card has ${g.vr} GB. Expect stutter and blurry textures.`,'gpu');
+  }
+  if(pw.load>.8&&pw.peak<=pw.usable)w('Power supply runs close to its limit',`Peak load is about ${r0(pw.load*100)}% of the unit. Aim for ${pw.rec} W or more.`,'psu');
+  if(g.tbp>=300&&!ps.atx3)w('Not an ATX 3.x power supply',`High-power cards spike to about ${r0(g.tbp*1.3)} W for milliseconds; ATX 3.x units are built for this.`,'psu');
+  if(ps.use<1)w('Unrated power supply','No efficiency rating and weak protections; risky with voltage swings.','psu');
+  if(c.peak>vrmCap(b)&&c.s==m.s)w('Weak board power stage for this CPU',`The ${m.n} has an entry-level VRM; a ${c.peak} W chip can throttle in long all-core loads like rendering.`,'mb','cpu');
+  const ct=cpuTemp(b,c.peak);
+  if(ct&&ct.thr)w('Cooler can\'t keep up at full load',`${k.n} handles about ${k.cap} W; ${c.n} can draw ${c.peak} W, so it will hit ${c.tj} °C and slow down in long heavy tasks.`,'cool');
+  else if(ct&&ct.t>88)w('CPU runs hot at full load',`About ${ct.t} °C in long all-core work at ${S.room} °C room temperature.`,'cool');
+  if(c.s==m.s&&c.yr>m.yr)w('May need a BIOS update',`The board came out before this CPU. ${m.fl?'It has BIOS Flashback, so you can update without a CPU.':'It has no BIOS Flashback; the shop may need to update it.'}`,'mb');
+  if(m.share&&m2>=m.share.m2)w('M.2 drive turns off SATA ports',`Using ${m2} M.2 drives disables ${m.share.sata} SATA ports on this board.`,'mb');
+  if(r.sp>m.mmax)w('RAM faster than the board supports',`The kit is ${r.sp} MT/s; the board tops out near ${m.mmax}. It will run slower or need tuning.`,'ram');
+  if(r.h>k.rc)w('Tall RAM under a big air cooler',`${r.h} mm sticks may hit the front fan of the ${k.n}; raise the fan or use low-profile RAM.`,'ram','cool');
+  if(cs.air>=3&&(c.peak+g.tbp)>250)w('Poor case airflow for these parts',`A closed case with about ${c.peak+g.tbp} W of heat in a ${S.room} °C room will run hot and loud.`,'case');
+  if(drives.length&&drives.every(d=>d.t=='hdd'))w('Hard drive is the only drive','Windows and games will load slowly. Add an SSD for the system.','d1');
+  if(g.id!='none'){
+    const gm=GAMES.find(x=>x.id=='cp77'),f=gameFps(b,gm,S.res,S.pst);
+    if(f&&f.lim=='CPU'&&f.gf>f.cap*1.35)w('CPU holds back the graphics card',`At ${RES[S.res].l}, the card could do about ${r0(f.gf)} FPS in Cyberpunk 2077 but the CPU feeds about ${r0(f.cap)}.`,'cpu');
+  }
+  if(m.cpuc<2&&c.peak>200)w('Board has a single CPU power connector','Fine for most chips, but less headroom for a 250 W CPU.','mb');
+  if(ps.cpuc<m.cpuc)w('Power supply has one CPU cable',`The board has ${m.cpuc} CPU power sockets; most boards still boot with one.`,'psu');
+
+  // notes
+  drives.filter(d=>d.gen==5&&m.m2g<5).forEach(d=>n('Gen 5 drive in a Gen 4 slot',`${d.n} will run at Gen 4 speed on this board.`));
+  if(g.id!='none'&&c.pcie<4)n('PCIe 3.0 processor',`${c.n} limits the graphics card to PCIe 3.0; 8-lane cards lose a few percent.`);
+  if(!m.wifi)n('No Wi-Fi on the board','Use Ethernet or add a Wi-Fi card.');
+  if(c.s=='AM4'||c.s=='LGA1700')n('End-of-line socket',`${c.s} gets no new CPUs; upgrades mean a new board.`);
+  return {E,W,N,bad};
+}
+
+// ---------- RENDER: PICKERS ----------
+const parts=$('parts');
+function grp(cat){
+  if(cat.k=='cpu'){const sk=[...new Set(CPUS.map(c=>c.s))];return sk.map(s=>`<optgroup label="${s}">${CPUS.filter(c=>c.s==s).map(o).join('')}</optgroup>`).join('')}
+  if(cat.k=='mb'){const sk=[...new Set(BOARDS.map(c=>c.s))];return sk.map(s=>`<optgroup label="${s}">${BOARDS.filter(c=>c.s==s).map(o).join('')}</optgroup>`).join('')}
+  if(cat.k=='gpu'){return GPUS.filter(x=>x.id=='none').map(o).join('')+['NVIDIA','AMD','Intel'].map(s=>`<optgroup label="${s}">${GPUS.filter(c=>c.b==s).map(o).join('')}</optgroup>`).join('')}
+  if(cat.k=='d1')return DRIVES.filter(d=>d.id!='none').map(o).join('');
+  return cat.list.map(o).join('');
+}
+function o(x){return `<option value="${x.id}">${esc(x.n)}</option>`}
+parts.innerHTML=CATS.map(c=>`<div class="part" id="p-${c.k}"><label for="s-${c.k}">${c.l}</label><select id="s-${c.k}">${grp(c)}</select><div class="spec" id="sp-${c.k}"></div></div>`).join('');
+CATS.forEach(c=>$('s-'+c.k).addEventListener('change',ev=>{S.p[c.k]=ev.target.value;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render()}));
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="btn" data-i="${i}">${p.n}</button>`).join('');
+$('presets').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const p=PRESETS[+t.dataset.i];S.p={...p.p};S.res=p.res;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x==t));render()});
+$('res').innerHTML=Object.keys(RES).map(k=>`<button data-r="${k}">${RES[k].l}</button>`).join('');
+$('pst').innerHTML=Object.keys(PST).map(k=>`<button data-p="${k}">${k}</button>`).join('');
+$('res').addEventListener('click',ev=>{const t=ev.target.closest('button');if(t){S.res=+t.dataset.r;render()}});
+$('pst').addEventListener('click',ev=>{const t=ev.target.closest('button');if(t){S.pst=t.dataset.p;render()}});
+$('rt').addEventListener('change',ev=>{S.rt=ev.target.checked;render()});
+$('up').addEventListener('change',ev=>{S.up=ev.target.checked;render()});
+$('room').addEventListener('input',ev=>{S.room=+ev.target.value;render()});
+
+// ---------- RENDER: DRAWING ----------
+function drawRig(b,bad){
+  const cs=b.case,m=b.mb,g=b.gpu,k=b.cool,r=b.ram;
+  const col=p=>bad[p]=='err'?'var(--pink)':bad[p]=='warn'?'var(--pk2)':null;
+  const X0=30,X1=372; // inner case
+  const mbH={ATX:250,mATX:205,ITX:150}[m.ff],mbW={ATX:200,mATX:200,ITX:150}[m.ff];
+  const mx=60,my=50;
+  let s='';
+  // case shell
+  s+=`<rect x="14" y="14" width="372" height="402" rx="14" fill="#081d33" stroke="${col('case')||'#3a6a98'}" stroke-width="3"/>`;
+  // front panel (right): mesh or glass
+  if(cs.air<=1){for(let y=34;y<330;y+=12)for(let x=360;x<378;x+=8)s+=`<circle cx="${x}" cy="${y}" r="2" fill="#24507c"/>`}
+  else s+=`<rect x="358" y="30" width="20" height="300" rx="4" fill="#14395f" opacity=".9"/>`;
+  // shroud + psu
+  s+=`<rect x="22" y="336" width="356" height="72" rx="6" fill="#0f2f50"/>`;
+  s+=`<rect x="34" y="348" width="140" height="50" rx="5" fill="#14395f" stroke="${col('psu')||'#3a6a98'}" stroke-width="2"/>`;
+  s+=`<text class="lbl" x="44" y="370">PSU ${b.psu.w} W</text><text class="lbl2" x="44" y="388">${b.psu.e=='None'?'No rating':b.psu.e}</text>`;
+  // drives
+  let dx=190;
+  [b.d1,b.d2].forEach((d,i)=>{if(d.t=='hdd'||d.t=='sata'){const w=d.t=='hdd'?70:56;s+=`<rect x="${dx}" y="${d.t=='hdd'?352:358}" width="${w}" height="${d.t=='hdd'?42:30}" rx="4" fill="#1b456f" stroke="${col('d'+(i+1))||'#3a6a98'}" stroke-width="2"/><text class="lbl2" x="${dx+8}" y="378">${d.t=='hdd'?'HDD':'SSD'}</text>`;dx+=w+10}});
+  // board
+  s+=`<rect x="${mx}" y="${my}" width="${mbW}" height="${mbH}" rx="4" fill="#123a63" stroke="${col('mb')||'#2e6aa0'}" stroke-width="2"/>`;
+  s+=`<text class="lbl2" x="${mx+mbW-8}" y="${my+18}" text-anchor="end">${esc(m.ch)} ${m.ff}</text>`;
+  // rear IO
+  s+=`<rect x="22" y="${my+6}" width="30" height="70" rx="3" fill="#0f2f50"/>`;
+  // socket
+  const sx=mx+48,sy=my+38;
+  s+=`<rect x="${sx}" y="${sy}" width="44" height="44" rx="4" fill="#c9d8e6" stroke="${col('cpu')||'none'}" stroke-width="3"/>`;
+  // RAM slots
+  for(let i=0;i<m.sl;i++){const x=sx+66+i*11,f=i<Math.min(r.k,m.sl);s+=`<rect x="${x}" y="${sy-14}" width="7" height="86" rx="2" fill="${f?(col('ram')||'#8fd3ff'):'#0a2540'}" stroke="#2e6aa0"/>`}
+  s+=`<text class="lbl2" x="${sx+66}" y="${sy+92}">${ramTot(b)} GB</text>`;
+  // M.2
+  const nm=[b.d1,b.d2].filter(d=>d.ff=='m2').length;
+  for(let i=0;i<m.m2;i++){const x=sx+66+m.sl*11+6+i*14,f=i<nm;if(x+10>mx+mbW-4)break;s+=`<rect x="${x}" y="${sy}" width="9" height="46" rx="2" fill="${f?(col(i?'d2':'d1')||'#8fd3ff'):'none'}" stroke="#2e6aa0" stroke-dasharray="${f?0:3}"/>`}
+  if(nm)s+=`<text class="lbl2" x="${sx+66+m.sl*11+6}" y="${sy+62}">M.2</text>`;
+  // cooler
+  const cc=col('cool');
+  if(k.t=='aio'){
+    const rw=k.rad==360?240:k.rad==280?190:160;
+    s+=`<rect x="${X1-rw-20}" y="22" width="${rw}" height="20" rx="4" fill="#14395f" stroke="${cc||'#8fd3ff'}" stroke-width="2"/>`;
+    for(let i=0;i<k.rad/120;i++)s+=`<circle cx="${X1-rw-20+40+i*80*(rw/240)}" cy="32" r="7" fill="none" stroke="#8fd3ff"/>`;
+    s+=`<circle cx="${sx+22}" cy="${sy+22}" r="22" fill="#0f2f50" stroke="${cc||'#8fd3ff'}" stroke-width="3"/>`;
+    s+=`<path d="M${sx+30} ${sy+2} C ${sx+40} ${sy-30}, ${sx+70} ${sy-20}, ${sx+80} 42" stroke="#081d33" stroke-width="5" fill="none"/>`;
+    s+=`<text class="lbl" x="${X1-rw}" y="60">${k.rad} mm AIO</text>`;
+  } else if(k.t=='box'||k.h<60){
+    s+=`<circle cx="${sx+22}" cy="${sy+22}" r="26" fill="#14395f" stroke="${cc||'#8fd3ff'}" stroke-width="3"/><circle cx="${sx+22}" cy="${sy+22}" r="8" fill="#0a2540"/>`;
+  } else {
+    const h=clamp(k.h*.62,60,110),wd=40+(k.cap>240?20:0);
+    s+=`<rect x="${sx+22-wd/2}" y="${sy+22-h/2}" width="${wd}" height="${h}" rx="4" fill="#1b456f" stroke="${cc||'#8fd3ff'}" stroke-width="3"/>`;
+    for(let y=sy+22-h/2+8;y<sy+22+h/2-4;y+=7)s+=`<line x1="${sx+26-wd/2}" x2="${sx+18+wd/2}" y1="${y}" y2="${y}" stroke="#3a6a98"/>`;
+  }
+  // GPU
+  if(g.id!='none'){
+    const pxmm=(X1-14-mx)/cs.gl,len=Math.max(80,g.len*pxmm),th=g.sl*14,gy=my+(m.ff=='ITX'?mbH-10:150);
+    const gc=col('gpu');
+    s+=`<rect x="${mx-6}" y="${gy}" width="${len}" height="${th}" rx="6" fill="#0d2d4d" stroke="${gc||'#8fd3ff'}" stroke-width="3"/>`;
+    const nf=g.len>280?3:2;for(let i=0;i<nf;i++)s+=`<circle cx="${mx-6+len*(i+.5)/nf}" cy="${gy+th/2}" r="${Math.min(th/2-4,len/nf/2-6)}" fill="none" stroke="#3a6a98" stroke-width="2"/>`;
+    s+=`<text class="lbl" x="${mx+4}" y="${gy+th+18}">${esc(g.n.replace('GeForce ','').replace('Radeon ',''))} · ${g.vr} GB</text>`;
+    if(g.len>cs.gl)s+=`<text class="lbl" x="${X1-90}" y="${gy-8}" style="fill:var(--pink)">${g.len-cs.gl} mm too long</text>`;
+  } else s+=`<text class="lbl2" x="${mx+4}" y="${my+mbH+22}">No graphics card</text>`;
+  $('rig').innerHTML=s;
+}
+
+// ---------- RENDER: MAIN ----------
+function tierCls(x){return x=='good'?'t-good':x=='bad'?'t-bad':x=='mid'?'t-mid':''}
+function card(title,k,unit,tier,tc,list){return `<div class="card"><h3>${title}</h3><div class="k">${k}${unit?` <small>${unit}</small>`:''}</div>${tier?`<span class="tier ${tierCls(tc)}">${tier}</span>`:''}${list&&list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
+function fmtT(sec){return sec<90?`${r0(sec)} s`:sec<5400?`${(sec/60).toFixed(sec<600?1:0)} min`:`${(sec/3600).toFixed(1)} h`}
+
+function render(){
+  save();
+  const b=B();
+  CATS.forEach(c=>{$('s-'+c.k).value=S.p[c.k]||b[c.k].id;$('sp-'+c.k).textContent=c.spec(b[c.k])});
+  const R=check(b);
+  CATS.forEach(c=>{const el=$('p-'+c.k);el.classList.toggle('err',R.bad[c.k]=='err');el.classList.toggle('warn',R.bad[c.k]=='warn')});
+  drawRig(b,R.bad);
+  $('vtitle').textContent=R.E.length?`Won't work as picked`:R.W.length?'Works, with warnings':'Good to go';
+  $('vchips').innerHTML=(R.E.length?`<span class="chip c-e">${R.E.length} error${R.E.length>1?'s':''}</span>`:'')+(R.W.length?`<span class="chip c-w">${R.W.length} warning${R.W.length>1?'s':''}</span>`:'')+(R.N.length?`<span class="chip c-n">${R.N.length} note${R.N.length>1?'s':''}</span>`:'')+(!R.E.length&&!R.W.length?'<span class="chip c-ok">All parts compatible</span>':'');
+  $('issues').innerHTML=[...R.E.map(x=>['e',x]),...R.W.map(x=>['w',x]),...R.N.map(x=>['n',x])].map(([t,[h,d]])=>`<li class="${t}"><b>${esc(h)}</b>${esc(d)}</li>`).join('');
+
+  // gaming
+  $('res').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.r==S.res));
+  $('pst').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.p==S.pst));
+  $('rt').checked=S.rt;$('up').checked=S.up;$('room').value=S.room;$('roomv').textContent=S.room+' °C';
+  const g=gpuOf(b);
+  const rows=GAMES.map(gm=>({gm,f:gameFps(b,gm,S.res,S.pst)}));
+  const avs=rows.filter(x=>x.f&&!x.gm.es).map(x=>x.f.fps);
+  const mean=avs.length?avs.reduce((a,c)=>a+c,0)/avs.length:0;
+  $('gtitle').textContent=!g.g?'Gaming: no graphics to run games':mean>=100?`Gaming: about ${r0(mean)} FPS average at ${RES[S.res].l} ${S.pst}`:mean>=60?`Gaming: smooth ${RES[S.res].l} ${S.pst}, about ${r0(mean)} FPS`:mean>=35?`Gaming: playable at ${RES[S.res].l} ${S.pst}, about ${r0(mean)} FPS`:`Gaming: struggles at ${RES[S.res].l} ${S.pst}, about ${r0(mean)} FPS`;
+  $('gsub').textContent=g.g?`Average over the six story games, ${b.cpu.n} with ${g.n}${S.rt?', ray tracing on':''}${S.up?', upscaling on':''}.`:'Add a graphics card, or a processor with built-in graphics.';
+  const pc=(v,mx)=>clamp(v/mx*100,0,100);
+  const row=({gm,f},mx,ticks)=>{
+    if(!f)return `<div class="g"><div class="nm">${gm.n}</div><div class="track"></div><div class="num">—</div></div>`;
+    const notes=[];
+    notes.push(f.lim=='GPU'?`Graphics-limited; the CPU could feed ${r0(f.cap)} FPS`:`CPU-limited; the card could do ${r0(f.gf)} FPS`);
+    notes.push(`1% lows about ${r0(f.low)}`);
+    notes.push(f.vp<1?`<span class="x">VRAM short: needs ~${f.vNeed.toFixed(0)} GB, has ${f.vr}</span>`:`VRAM ok (~${f.vNeed.toFixed(0)} of ${f.vr} GB)`);
+    if(f.mp<1)notes.push(`<span class="x">RAM short: wants ${gm.m} GB</span>`);
+    if(f.rtNA)notes.push('<span class="x">No ray tracing on this card</span>');
+    notes.push(f.rough?'Rough estimate':'Scaled estimate');
+    return `<div class="g"><div class="nm">${gm.n}<small>${gm.es?'Esports':S.rt&&gm.rt&&!f.rtNA?'Ray tracing':'Raster'}</small></div>
+<div class="track">${ticks.slice(1,-1).map(t=>`<span class="tick" style="left:${pc(t,mx)}%"></span>`).join('')}<span class="rng" style="left:${pc(f.lo,mx)}%;width:${pc(f.hi,mx)-pc(f.lo,mx)}%"></span><span class="av" style="width:${pc(f.lo,mx)}%"></span></div>
+<div class="num"><b>${r0(f.lo)}–${r0(f.hi)}</b> FPS</div><div class="note">${notes.join(' · ')}</div></div>`};
+  const block=(title,list)=>{
+    const mv=Math.max(60,...list.filter(x=>x.f).map(x=>x.f.hi));
+    const mx=mv>400?Math.ceil(mv/200)*200:mv>150?Math.ceil(mv/50)*50:Math.ceil(mv/30)*30;
+    const ticks=[0,.25,.5,.75,1].map(t=>r0(t*mx));
+    return `<div class="axis"><div><b style="color:#fff">${title}</b></div><div>${ticks.map(t=>`<span>${t}</span>`).join('')}</div><div style="text-align:right">Average FPS</div></div>${list.map(x=>row(x,mx,ticks)).join('')}`};
+  $('games').innerHTML=block('Story and open-world games',rows.filter(x=>!x.gm.es))+'<div style="height:14px"></div>'+block('Esports',rows.filter(x=>x.gm.es));
+
+  // creative work
+  const c=b.cpu,rt=ramTot(b),gg=b.gpu;
+  const gBl=gg.id=='none'?0:gg.bl,cBl=c.mc*5.5,bl=Math.max(gBl,cBl);
+  const blT=150000/bl;
+  const vidScore=r0(100*(.38*c.mc/100+.2*c.st/100+.3*Math.min(1,(gg.id=='none'?3:gg.g)/60)+.12*Math.min(1,rt/32))+(c.ig&&c.s.startsWith('LGA')||gg.k422?6:0));
+  const k422=(c.ig&&c.s.startsWith('LGA'))||gg.k422;
+  const photo=r0(100*(.5*c.st/100+.3*c.mc/100+.1*Math.min(1,(gg.id=='none'?3:gg.g)/40)+.1*Math.min(1,rt/32)));
+  const ramBW=(b.ram.t=='DDR5'?Math.min(b.ram.sp,b.mb.mmax):Math.min(b.ram.sp,b.mb.mmax))*8*Math.min(2,b.ram.k)/1000;
+  const llm=[['8B',4.9],['14B',8.5],['32B',19],['70B',40]].map(([nm,gb])=>{
+    const vr=gg.id=='none'?0:gg.vr,eff=gg.id=='none'?0:gg.ai;
+    if(vr&&gb+1.5<=vr)return [nm,gg.bw*.65*eff/gb,'GPU'];
+    if(gb+6<=vr+rt){const fg=vr?Math.max(0,(vr-1.5)/gb):0;const t=fg*gb/((gg.bw||1)*.65*(eff||1))+(1-fg)*gb/(ramBW*.6);return [nm,1/t,'split']}
+    return [nm,0,'no'];
+  });
+  const fitB=gg.id=='none'?0:Math.floor((gg.vr-1.5)/0.6);
+  const streamF=rows.find(x=>x.gm.id=='cp77').f;
+  const compile=45*100/c.mc*(rt<16?1.3:1)*([b.d1,b.d2].some(d=>d.t=='nvme')?1:1.4);
+  const st=c.st;
+  const work=[
+    card('3D rendering (Blender)',fmtT(blT),'per sample frame',gBl>=cBl?`On the ${gg.arch=='nv'?'GPU with OptiX':gg.arch=='amd'?'GPU with HIP':'GPU with oneAPI'}`:'On the CPU',bl>6000?'good':bl>1500?'':'bad',[`Score about ${r0(bl).toLocaleString()} (Blender Open Data scale)`,`Largest GPU scene: about ${gg.id=='none'?0:gg.vr-2} GB of textures and geometry`,gg.arch=='amd'||gg.arch=='intel'?'NVIDIA cards render 1.5 to 3× faster in Blender for the same gaming speed':'CUDA and OptiX supported']),
+    card('3D modelling, game dev',st>=95&&g.g>=40?'Very smooth':st>=85&&g.g>=25?'Smooth':st>=70&&g.g>=12?'Fine':'Basic','viewport',rt>=32?'RAM ok for big projects':'32 GB+ recommended',rt>=32?'good':'mid',[`Shader compile and editor speed follow single-thread speed (${st}/100)`,`Unreal Engine 5 wants 32 GB RAM and a fast NVMe`]),
+    card('Video editing',`${vidScore}`,'/ 100 score',k422?'Smooth 4K, including 10-bit 4:2:2':'Smooth 4K 8-bit; 4:2:2 needs proxies',vidScore>=75?'good':vidScore>=50?'':'bad',[`10-min 4K export: about ${r0(3+300/Math.max(20,vidScore))} min with hardware encoding`,rt>=64?'RAM ready for 6K and 8K':rt>=32?'RAM ready for 4K; 64 GB for 6K+':'Under 32 GB: 4K timelines will lag',k422?'Hardware decode for camera 4:2:2 footage':'No 4:2:2 hardware decode (Intel iGPU or RTX 50 have it)']),
+    card('Photo editing',`${photo}`,'/ 100 score',photo>=80?'Fast':photo>=60?'Good':'Slow with big files',photo>=80?'good':photo>=60?'':'bad',['Photoshop and Lightroom lean on single-thread speed',rt>=32?'32 GB+ RAM: large edits stay fast':'16 GB is fine for light work; 32 GB for heavy edits']),
+    card('Streaming while gaming',streamF&&g.g?`${r0(streamF.fps*.93)}`:'—','FPS kept in Cyberpunk',gg.id=='none'?'No hardware encoder card':gg.av1?'Excellent: AV1 encoder':'Good: H.264 hardware encoder',gg.av1?'good':gg.id=='none'?'bad':'',[`Encoder: ${gg.enc||'CPU only'}`,'Hardware encoding costs about 5 to 8% FPS',c.c>=12?'Enough cores for x264 CPU encoding too':'Use the GPU encoder; too few cores for x264 on top of a game']),
+    card('CAD (SolidWorks, Fusion)',st>=95?'Excellent':st>=85?'Great':st>=70?'Good':'Basic','modelling',`Single-thread ${st}/100`,st>=85?'good':st>=70?'':'mid',['Most CAD uses one or two cores, so clock speed matters most','Certified pro cards only matter for some software']),
+    card('Local AI (LLMs)',fitB>0?`${fitB}B`:'CPU only','largest 4-bit model in VRAM',gg.id=='none'?'Very slow':gg.arch=='nv'?'CUDA: best software support':'Works with ROCm / Vulkan, fewer tools',gg.arch=='nv'&&fitB>=14?'good':fitB>=8?'':'bad',llm.map(([nm,t,w])=>w=='no'?`${nm}: does not fit in VRAM + RAM`:`${nm}: about ${t>=10?r0(t):t.toFixed(1)} tokens/s${w=='split'?' (spills to RAM)':''}`)),
+    card('Programming, compiling',fmtT(compile),'Linux kernel build',c.c>=16?'Fast builds':c.c>=8?'Good':'Slow for big projects',c.c>=16?'good':c.c>=8?'':'mid',[`${c.c} cores / ${c.t} threads`,rt>=32?'RAM ok for big projects and containers':'32 GB helps with containers and big builds']),
+    card('Office, browsing, study',rt>=8?'More than enough':'Tight','',[b.d1,b.d2].some(d=>d.t=='nvme'||d.t=='sata')?'Fast boot from SSD':'Slow boot from hard drive',[b.d1,b.d2].some(d=>d.t=='nvme'||d.t=='sata')?'good':'mid',[])
+  ];
+  $('work').innerHTML=work.join('');
+
+  // health
+  const pw=power(b),cg=cpuTemp(b,b.cpu.gp),cp=cpuTemp(b,b.cpu.peak),gt=gpuTemp(b);
+  const load=b.cpu.gp/b.cool.cap;
+  const cpuN=b.cool.n0+16*clamp(load,0,1.2),gpuN=g.tbp?28+g.tbp/30-(g.sl-2)*3+(b.case.air>=2?2:0):0;
+  const dba=10*Math.log10(10**(cpuN/10)+(gpuN?10**(gpuN/10):0));
+  const tl=(t,lim)=>t>=lim?['Throttling','bad']:t>=lim-8?['Hot','bad']:t>=75?['Warm','mid']:['Safe','good'];
+  const drv=[b.d1,b.d2].filter(d=>d.t!='none');
+  const best=drv.some(d=>d.gen==5)?'NVMe Gen 5':drv.some(d=>d.t=='nvme')?'NVMe Gen 4':drv.some(d=>d.t=='sata')?'SATA SSD':'Hard drive';
+  const sockLife={AM5:'AMD has promised new CPUs for AM5',LGA1851:'One CPU refresh so far; future unclear',AM4:'End of line: no new CPUs',LGA1700:'End of line: no new CPUs'}[b.mb.s];
+  const freeSlots=Math.max(0,b.mb.sl-b.ram.k),freeM2=Math.max(0,b.mb.m2-drv.filter(d=>d.ff=='m2').length);
+  const head=r0(pw.usable-pw.peak);
+  $('htitle').textContent=`Power, heat and noise: ${pw.game} W while gaming${cp&&cp.thr?', CPU throttles at full load':''}`;
+  const h=[
+    card('Power draw',`${pw.game}`,'W gaming',`Recommended PSU: ${pw.rec} W`,b.psu.w*b.psu.use>=pw.rec?'good':pw.peak>pw.usable?'bad':'mid',[`Idle about ${pw.idle} W · full load about ${pw.peak} W`,`Short spikes up to about ${pw.spike} W`,`Your unit: ${b.psu.w} W, ${r0(pw.load*100)}% loaded at peak`])+'',
+    cg?card('CPU temperature',`${cg.t}`,'°C gaming',...tl(cp.raw,b.cpu.tj).map((x,i)=>i?x:`Full load: ${cp.thr?`hits ${b.cpu.tj} °C and slows down`:cp.t+' °C'}`),[`Cooler handles about ${b.cool.cap} W; CPU peaks at ${b.cpu.peak} W`,`Room ${S.room} °C adds about 1 °C per °C`,`Throttle point ${b.cpu.tj} °C`]):card('CPU temperature','—','','No working cooler picked','bad',[]),
+    gt?card('GPU temperature',`${gt.t}`,'°C gaming',...tl(gt.t,90).map((x,i)=>i?x:`Hotspot about ${gt.hot} °C`),[`Set mostly by the card's own cooler`,`Case airflow: ${['excellent','good','average','poor'][b.case.air]}`]):card('GPU temperature','—','','No graphics card','',[]),
+    card('Noise while gaming',`${r0(dba)}`,'dBA, rough',dba<36?'Quiet':dba<42?'Moderate':'Loud',dba<36?'good':dba<42?'mid':'bad',[`CPU cooler at about ${r0(load*100)}% of its capacity`,g.tbp>=300?'Big card: fans spin up under load':'Card fans stay calm']),
+    card('Balance',(()=>{const f=streamF;return !f?'—':f.lim=='GPU'?'GPU-limited':'CPU-limited'})(),`at ${RES[S.res].l}`,(()=>{const f=streamF;if(!f)return '';const gap=f.lim=='GPU'?f.cap/f.gf:f.gf/f.cap;return gap>1.5?`${f.lim=='GPU'?'CPU':'GPU'} has lots of headroom`:'Well matched'})(),'',GAMES.filter(x=>!x.es).slice(0,4).map(gm=>{const a=gameFps(b,gm,1080,S.pst),z=gameFps(b,gm,2160,S.pst);return a?`${gm.n}: ${a.lim}-limited at 1080p, ${z.lim}-limited at 4K`:gm.n}).slice(0,3)),
+    card('Memory headroom',`${rt}`,'GB RAM',rt>=32?'Plenty':rt>=16?'Enough for games':'Not enough',rt>=32?'good':rt>=16?'':'bad',[`${b.ram.k==1?'Single-channel: costs FPS':'Dual-channel'}`,g.vr?`${g.vr} GB VRAM: ${g.vr>=16?'ready for 4K and big scenes':g.vr>=12?'fine for 1440p':g.vr>=8?'1080p; tight at 1440p Ultra':'tight even at 1080p'}`:'Integrated graphics shares system RAM']),
+    card('Storage speed',best,'',best=='Hard drive'?'Slow loads (30 to 60 s+)':best=='SATA SSD'?'Good loads':'Fast loads, DirectStorage ready',best=='Hard drive'?'bad':best=='SATA SSD'?'':'good',drv.map(d=>esc(d.n))),
+    card('Upgrade path',b.mb.s,'socket',sockLife,b.mb.s=='AM5'?'good':b.mb.s=='LGA1851'?'mid':'bad',[`${freeSlots} free RAM slot${freeSlots==1?'':'s'} · ${freeM2} free M.2 slot${freeM2==1?'':'s'}`,head>0?`PSU has about ${head} W spare for a bigger card`:'No PSU headroom for a bigger card'])
+  ];
+  $('hl').innerHTML=h.join('');
+}
+
+// copy summary
+$('copy').addEventListener('click',async()=>{
+  const b=B(),R=check(b);
+  const lines=CATS.map(c=>`${c.l}: ${b[c.k].n}`);
+  lines.push('',`Status: ${R.E.length} errors, ${R.W.length} warnings`,...R.E.map(x=>'ERROR: '+x[0]),...R.W.map(x=>'Warning: '+x[0]),'',`Gaming at ${RES[S.res].l} ${S.pst}:`);
+  GAMES.forEach(gm=>{const f=gameFps(b,gm,S.res,S.pst);if(f)lines.push(`${gm.n}: ${r0(f.lo)}–${r0(f.hi)} FPS`)});
+  const pw=power(b);lines.push('',`Power: ${pw.game} W gaming, ${pw.rec} W PSU recommended`);
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy was blocked by the browser'}
+  setTimeout(()=>$('copied').textContent='',2500);
+});
+
+render();
+}
+</script>
+</body>
+</html>
