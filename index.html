@@ -116,8 +116,29 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 .pi.no{opacity:.6}
 @media(max-width:480px){.ph{grid-template-columns:minmax(0,1fr) 20px}.ph .pl{grid-row:auto}.ph .spec{grid-column:1}.ph .chev{grid-column:2;grid-row:1/4}}
 /* results */
-.res{background:var(--bg2);border-top:1px solid var(--ln)}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.page[hidden]{display:none}
+.nav{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none;padding:2px}.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;padding:9px 14px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,color .15s}
+.nav a:hover{color:var(--ink);background:var(--p)}.nav a.on{color:var(--ink);background:var(--p2);box-shadow:inset 0 -2px 0 var(--sky)}
+.brand{text-decoration:none;color:inherit}
+.bact2{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(28px,3.2vw,40px);font-weight:300}
+.pghead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+.pghead p{margin:0}
+.pghead .pre{flex:0 1 auto;flex-wrap:wrap;overflow:visible;justify-content:flex-start}
+.pghead .pre .btn{min-height:38px;padding:6px 12px;font-size:14px;border-radius:99px}
+.sumbar{position:sticky;top:var(--barh,65px);z-index:15;background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ln);padding:10px max(4vw,16px)}
+.sumbar[hidden]{display:none}
+.sumin{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.sumin .sp{font-size:15px;color:var(--mut)}.sumin .sp b{color:var(--ink);font-weight:600}
+.sumin .sr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.foot h1{color:var(--ink)}a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.sumin .sp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#v3hint{position:absolute;left:12px;bottom:10px;margin:0;font-size:12px;opacity:.75;pointer-events:none;z-index:2}
+.foot h3{color:var(--ink);font-size:20px;margin-top:22px}
+footer.mini{border-top:1px solid var(--ln);padding:18px max(4vw,16px) 90px;font-size:13px;color:var(--mut)}
+@media(max-width:860px){.barin{row-gap:6px}.nav{order:3;flex-basis:100%}.thl{display:none}}
+.tabs-old{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:none;min-height:48px;padding:8px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);cursor:pointer;font-size:16px;font-weight:600}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--sky)}
 .tp[hidden]{display:none}
@@ -188,15 +209,19 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 </head>
 <body>
 <header class="bar"><div class="in barin">
-<div class="brand"><span class="logo" aria-hidden="true"></span>PC build checker</div>
-<div class="pre" id="presets" aria-label="Example builds"></div>
-<label class="thm"><span class="sm mut">Theme</span><select id="theme" aria-label="Colour theme"><option value="">Midnight</option><option value="carbon">Carbon</option><option value="light">Light</option></select></label>
-<div class="bact"><button class="btn sm2" id="copy">Copy summary</button><span class="copied" id="copied" role="status"></span></div>
+<a class="brand" href="#build" data-go="build"><span class="logo" aria-hidden="true"></span>PC build checker</a>
+<nav class="nav" id="nav" aria-label="Pages"><a href="#build" data-go="build">Build</a><a href="#games" data-go="games">Games</a><a href="#work" data-go="work">Creative &amp; work</a><a href="#power" data-go="power">Power &amp; heat</a><a href="#about" data-go="about">About</a></nav>
+<div class="bact2"><label class="thm"><span class="sm mut thl">Theme</span><select id="theme" aria-label="Colour theme"><option value="">Midnight</option><option value="carbon">Carbon</option><option value="light">Light</option></select></label>
+<div class="bact"><button class="btn sm2" id="copy">Copy summary</button><span class="copied" id="copied" role="status"></span></div></div>
 </div></header>
+<div class="sumbar" id="sumbar" hidden></div>
 
-<main class="band builder"><div class="in top">
+<main>
+<section class="page band" data-page="build"><div class="in">
+<div class="pghead"><div><h1>Build your PC</h1><p class="mut">Pick each part, or start from an example. Every change is checked right away.</p></div><div class="pre" id="presets" aria-label="Example builds"></div></div>
+<div class="top">
 <div class="stage">
-<div class="pic"><div class="vt"><div class="seg" id="vmode" role="group" aria-label="View"><button data-v="real">Realistic</button><button data-v="3d" class="on">3D</button><button data-v="2d">Plan</button></div><div class="seg" id="finish" role="group" aria-label="Case colour"><button data-f="black" class="on" aria-label="Black case"><i class="sw" style="background:#16191d"></i>Black</button><button data-f="white" aria-label="White case"><i class="sw" style="background:#e9edf1"></i>White</button></div><button class="btn sm2" id="assemble">Assemble again</button><button class="btn sm2 on" id="labtg" aria-label="Show part labels">Labels</button><span class="sm mut" id="v3hint">Drag to turn · scroll to zoom</span></div><div id="v3"><canvas id="c3" aria-label="3D model of the chosen PC build"></canvas><div id="labs"></div></div><svg id="rig" hidden viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
+<div class="pic"><div class="vt"><div class="seg" id="vmode" role="group" aria-label="View"><button data-v="real">Realistic</button><button data-v="3d" class="on">3D</button><button data-v="2d">Plan</button></div><div class="seg" id="finish" role="group" aria-label="Case colour"><button data-f="black" class="on" aria-label="Black case"><i class="sw" style="background:#16191d"></i>Black</button><button data-f="white" aria-label="White case"><i class="sw" style="background:#e9edf1"></i>White</button></div><button class="btn sm2" id="assemble">Assemble</button><button class="btn sm2 on" id="labtg" aria-label="Show part labels">Labels</button></div><div id="v3"><span class="sm mut" id="v3hint">Drag to turn · scroll to zoom</span><canvas id="c3" aria-label="3D model of the chosen PC build"></canvas><div id="labs"></div></div><svg id="rig" hidden viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
 <div class="kpis" id="kpis"></div>
 </div>
 <div class="side">
@@ -205,10 +230,9 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 <h2 class="sec">Parts</h2>
 <div class="parts" id="parts"></div>
 </div>
-</div></main>
+</div></div></section>
 
-<section class="band res"><div class="in">
-<div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="g" class="on" aria-selected="true">Gaming</button><button role="tab" data-t="w" aria-selected="false">Creative and work</button><button role="tab" data-t="h" aria-selected="false">Power, heat and noise</button></div>
+<section class="page band" data-page="games" hidden><div class="in">
 <div class="tp" id="tab-g">
 <h2 id="gtitle">Gaming</h2>
 <p class="mut" id="gsub"></p>
@@ -221,18 +245,31 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 <div class="games" id="games"></div>
 <p class="sm mut" style="margin-top:12px">Bars show the likely average FPS range; the solid part is the central estimate. Frame generation is not counted.</p>
 </div>
-<div class="tp" id="tab-w" hidden>
+</div></section>
+<section class="page band" data-page="work" hidden><div class="in">
+<div class="tp" id="tab-w">
 <h2>Creative work and other uses</h2>
 <p class="mut">Each card uses the parts that matter for that job.</p>
 <div class="cards" id="work" style="margin-top:16px"></div>
 </div>
-<div class="tp" id="tab-h" hidden>
+</div></section>
+<section class="page band" data-page="power" hidden><div class="in">
+<div class="tp" id="tab-h">
 <h2 id="htitle">Power, heat and noise</h2>
 <div class="room"><label for="room">Room temperature</label><input type="range" id="room" min="15" max="40" step="1"><b id="roomv"></b></div>
 <div class="cards" id="hl"></div>
-</div>
 </div></section>
 
+
+<section class="page band" data-page="about" hidden><div class="in foot">
+<h1>About the estimates</h1><h3>How the estimates work</h3>
+<p>Every graphics card and processor carries a relative performance index built from averages of public review benchmarks (Tom's Hardware, TechPowerUp, GameGPU, Blender Open Data, PugetBench). Each game stores the frame rate a top card reaches when nothing else holds it back, plus how fast the best gaming CPU can feed it. Your build's FPS is the lower of the two, scaled by your parts' indexes, then cut if VRAM or system RAM is short or the RAM runs single-channel. Temperatures come from CPU power against the cooler's capacity, case airflow and room temperature; power draw adds each part's typical and peak watts.</p>
+<p>Expect about ±10 to 15% for common parts at sensible settings, and wider (marked "rough") when memory runs short or for very old or very new parts. Numbers are not measured on your exact build, and drivers and game patches move them. Part specs show typical retail models; check your exact model's length and height before buying.</p>
+<p></p><h3>Prices</h3><p> NPR prices come from Nepali price round-ups: <a href="https://gadgetbytenepal.com/processor-price-in-nepal">GadgetByte Nepal CPU</a> and <a href="https://gadgetbytenepal.com/category/graphics-card-price-nepal/">GPU</a> lists (mid 2026), its <a href="https://www.gadgetbytenepal.com/ram-price-nepal">RAM</a>, <a href="https://www.gadgetbytenepal.com/ssd-price-nepal">SSD</a>, <a href="https://www.gadgetbytenepal.com/motherboard-price-nepal">motherboard</a> and <a href="https://www.gadgetbytenepal.com/corsair-power-supply-unit-price-nepal">PSU</a> pages, and <a href="https://www.pricenepal.com/pc-parts-price-nepal/">PriceNepal</a> (December 2026). Parts marked "est." were not listed, so their price is estimated from similar listed parts. Shop prices change often and vary by brand and model, so confirm with the store before buying.</p>
+<details><summary>Accuracy labels</summary><p style="margin-top:8px">Scaled estimate: the parts and settings are well covered by review data, ±12%. Rough estimate: something unusual is in play (memory shortfall, integrated graphics, very old card), ±25%.</p></details>
+</div></section>
+</main>
+<footer class="mini"><div class="in">Estimates only, not measured on your exact PC · Prices in NPR, check with the shop · <a href="#about" data-go="about">How it works</a></div></footer>
 <button class="fab" id="advfab" aria-expanded="false" aria-controls="adv"><span class="dot" aria-hidden="true"></span>Build advisor</button>
 <aside class="adv" id="adv" hidden aria-label="Build advisor">
 <div class="advh"><b>Build advisor</b><span class="sm mut" id="advsub">Matches your needs to the parts list</span><button class="advx" id="advx" aria-label="Close advisor">×</button></div>
@@ -240,14 +277,7 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 <div class="chs advchips" id="advchips"><button class="ch">1.5 lakh gaming PC for 1080p</button><button class="ch">Mid-range for GTA 5 and Cyberpunk at 1440p</button><button class="ch">Video editing and Blender workstation</button><button class="ch">Small, quiet PC for Valorant at 240 fps</button><button class="ch">Local AI with an NVIDIA card</button></div>
 <form id="advform" class="advf"><input id="advin" autocomplete="off" placeholder="Describe what you need..." aria-label="Describe what you need"><button class="btn on" type="submit">Send</button></form>
 </aside>
-<footer class="band"><div class="in foot">
-<h3 style="color:#fff">How the estimates work</h3>
-<p>Every graphics card and processor carries a relative performance index built from averages of public review benchmarks (Tom's Hardware, TechPowerUp, GameGPU, Blender Open Data, PugetBench). Each game stores the frame rate a top card reaches when nothing else holds it back, plus how fast the best gaming CPU can feed it. Your build's FPS is the lower of the two, scaled by your parts' indexes, then cut if VRAM or system RAM is short or the RAM runs single-channel. Temperatures come from CPU power against the cooler's capacity, case airflow and room temperature; power draw adds each part's typical and peak watts.</p>
-<p>Expect about ±10 to 15% for common parts at sensible settings, and wider (marked "rough") when memory runs short or for very old or very new parts. Numbers are not measured on your exact build, and drivers and game patches move them. Part specs show typical retail models; check your exact model's length and height before buying.</p>
-<p><b style="color:#fff">Prices.</b> NPR prices come from Nepali price round-ups: <a href="https://gadgetbytenepal.com/processor-price-in-nepal">GadgetByte Nepal CPU</a> and <a href="https://gadgetbytenepal.com/category/graphics-card-price-nepal/">GPU</a> lists (mid 2026), its <a href="https://www.gadgetbytenepal.com/ram-price-nepal">RAM</a>, <a href="https://www.gadgetbytenepal.com/ssd-price-nepal">SSD</a>, <a href="https://www.gadgetbytenepal.com/motherboard-price-nepal">motherboard</a> and <a href="https://www.gadgetbytenepal.com/corsair-power-supply-unit-price-nepal">PSU</a> pages, and <a href="https://www.pricenepal.com/pc-parts-price-nepal/">PriceNepal</a> (December 2026). Parts marked "est." were not listed, so their price is estimated from similar listed parts. Shop prices change often and vary by brand and model, so confirm with the store before buying.</p>
-<details><summary>Accuracy labels</summary><p style="margin-top:8px">Scaled estimate: the parts and settings are well covered by review data, ±12%. Rough estimate: something unusual is in play (memory shortfall, integrated graphics, very old card), ±25%.</p></details>
-</div>
-</footer>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -1590,7 +1620,7 @@ const ADV=(()=>{
     prof=p;lastBuild=p.budget?buildBudget(p):build(p);
     if(!lastBuild){say(`I couldn't fit a working build into NPR ${p.budget.toLocaleString('en-IN')} with these parts. The cheapest complete build here is around NPR 1,00,000.`,'bot');return}
     const m=say(reply(lastBuild),'bot');
-    m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...lastBuild.p};if(p.uses.some(x=>x=='game'||x=='esports'))S.res=p.res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})});
+    m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...lastBuild.p};if(p.uses.some(x=>x=='game'||x=='esports'))S.res=p.res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);go('build')});
     $('advchips').innerHTML=['Make it cheaper','More powerful','Make it quiet','Make it small'].map(x=>`<button class="ch">${x}</button>`).join('');
   }
   // ---------- Claude-powered conversation (falls back to the rules above) ----------
@@ -1649,7 +1679,7 @@ Rules:
     if(f.length&&b.gpu.id!='none')h+=`<p class="afp">${f.map(([gm,x])=>`${esc(gm.n)}: <b>${r0(x.lo)}–${r0(x.hi)} FPS</b>`).join('<br>')}<br><small>${RES[res].l} High, no upscaling</small></p>`;
     h+=`<p class="sm mut">About ${pw.game} W while gaming · ${c.E.length?`<span style="color:var(--pink)">${c.E.length} issue to fix</span>`:c.W.length?`${c.W.length} minor warning${c.W.length>1?'s':''}`:'all parts compatible'}</p><div class="aact"><button class="btn on" data-load>Load this build</button></div>`;
     const m=say(h,'bot');
-    m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...bp};S.res=res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})});
+    m.querySelector('[data-load]').addEventListener('click',()=>{S.p={...bp};S.res=res;UI.open=null;$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();m.querySelector('[data-load]').textContent='Loaded';if(innerWidth<900)toggle(false);go('build')});
   }
   async function aiAsk(text){
     text=text.trim();if(!text||busy)return;say(text,'me');busy=true;form.classList.add('busy');
@@ -1684,7 +1714,22 @@ Rules:
   return {ask,parse,build};
 })();
 
-$('tabs').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;$('tabs').querySelectorAll('button').forEach(b=>{const on=b==t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);$('tab-'+b.dataset.t).hidden=!on})});
+// ---------- PAGES ----------
+const PAGES=['build','games','work','power','about'];
+function go(pg,top=true){if(!PAGES.includes(pg))pg='build';
+  document.querySelectorAll('.page').forEach(x=>x.hidden=x.dataset.page!=pg);
+  $('nav').querySelectorAll('a').forEach(a=>{const on=a.dataset.go==pg;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('sumbar').hidden=pg=='build'||pg=='about';
+  try{history.replaceState(null,'','#'+pg)}catch(e){}
+  if(top)scrollTo({top:0});
+  document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px')}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();go(a.dataset.go)});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+addEventListener('resize',()=>document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px'));
+function drawSum(){const b=B(),R=check(b),t=total(b);
+  $('sumbar').innerHTML=`<div class="in sumin"><div class="sp">Your build: <b>${esc(b.cpu.n.replace(/ \(.*\)/,''))}</b> · <b>${b.gpu.id=='none'?'Built-in graphics':esc(b.gpu.n)}</b> · ${ramTot(b)} GB ${b.ram.t}</div><div class="sr"><span class="npr">NPR ${t.sum.toLocaleString('en-IN')}</span><span class="chip ${R.E.length?'c-e':R.W.length?'c-w':'c-ok'}">${R.E.length?R.E.length+' problem'+(R.E.length>1?'s':''):R.W.length?R.W.length+' warning'+(R.W.length>1?'s':''):'All compatible'}</span><a class="btn sm2" href="#build" data-go="build">Edit build</a></div></div>`}
+{const _r=render;render=function(){_r();drawSum()}}
+go(location.hash.slice(1),false);drawSum();
 // copy summary
 $('copy').addEventListener('click',async()=>{
   const b=B(),R=check(b);
