@@ -1199,6 +1199,7 @@ const V3=(()=>{
     labels=[
       ['gpu',b.gpu.id=='none'?'':b.gpu.n.replace(/GeForce |Radeon /,''),new T.Vector3(L.bx+150,L.gpuY-30,L.zr+b.gpu.len*.6)],
       ['cool',b.cool.t=='aio'?`${b.cool.rad} mm AIO`:b.cool.n.split(' (')[0],b.cool.t=='aio'?new T.Vector3(-L.W/2+80,L.H+14,0):new T.Vector3(L.bx+Math.max(70,b.cool.h),L.cpuY+80,L.cpuZ)],
+      ['cpu',b.cpu.n.replace(/ \(.*\)/,''),new T.Vector3(L.bx+30,L.cpuY-58,L.cpuZ-38)],
       ['ram',`${ramTot(b)} GB ${b.ram.t}`,new T.Vector3(L.bx+50,L.ramY-80,L.ramZ+14)],
       ['psu',`${b.psu.w} W`,new T.Vector3(90,70,-L.D/2+90)],
       ['mb',b.mb.ch+' '+b.mb.ff,new T.Vector3(L.bx+10,L.yt-L.bh+30,L.zr+L.bw-40)]
