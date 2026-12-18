@@ -122,6 +122,29 @@ ul.issues b{display:block;color:var(--ink);font-size:15px}
 .page+.page{border-top:1px solid var(--ln)}
 .page:nth-of-type(even){background:var(--bg2)}
 .page.band{padding-block:clamp(32px,5vw,64px)}
+.pgact{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.shr{border-radius:99px;min-height:38px;font-size:14px;border-color:var(--sky);color:var(--sky)}
+.ups{display:grid;gap:10px;margin-top:18px}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.up.top1{border-color:var(--sky);box-shadow:0 0 0 1px var(--sky) inset}
+.up h3{margin:0 0 2px;font-size:17px}.up .sm{color:var(--mut)}
+.up .gain{font-size:26px;font-weight:700;color:var(--sky);line-height:1}.up .gain small{font-size:13px;font-weight:600;color:var(--mut);margin-left:4px}
+.up .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut)}.up .meta b{color:var(--ink)}
+.up .rt{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sky);color:var(--on);margin-left:8px;vertical-align:2px}
+.cmpt{width:100%;border-collapse:separate;border-spacing:0;margin-top:16px;background:var(--p);border:1px solid var(--ln);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.cmpt th,.cmpt td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:top}
+.cmpt tr:last-child td{border-bottom:0}.cmpt thead th{background:var(--p2);font-size:14px}
+.cmpt td.l{color:var(--mut);width:24%}.cmpt .d{font-weight:700;white-space:nowrap}.cmpt .d.pos{color:var(--sky)}.cmpt .d.neg{color:var(--pink)}
+.cmpt .grp td{background:var(--bg2);color:var(--ink);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.cmpwrap{overflow-x:auto}.cmpact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:600px){.up{grid-template-columns:1fr}.up .rt{flex-direction:row;align-items:center;justify-content:space-between}.cmpt th,.cmpt td{padding:8px 10px;font-size:14px}}
+.pic{position:relative}.guide{position:absolute;left:22px;right:22px;bottom:22px;z-index:3;background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--ln2);border-radius:14px;padding:12px 14px;max-width:520px}
+.guide[hidden]{display:none}.guide h3{margin:2px 0 4px}.guide p{font-size:14.5px;margin:0 0 10px;color:var(--ink)}
+.gh{display:flex;justify-content:space-between;align-items:center}.gn{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.gdots i{width:7px;height:7px;border-radius:50%;background:var(--ln2)}.gdots i.on{background:var(--sky)}
+#v3.guiding #v3hint{display:none}
+@media(max-width:600px){.guide{position:static;margin-top:10px;max-width:none}}
 .eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sky);margin:0 0 8px}
 .nav{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none;padding:2px}.nav::-webkit-scrollbar{display:none}
 .nav a{flex:none;padding:9px 14px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,color .15s}
@@ -216,7 +239,7 @@ footer.mini{border-top:1px solid var(--ln);padding:18px max(4vw,16px) 90px;font-
 <body>
 <header class="bar"><div class="in barin">
 <a class="brand" href="#build" data-go="build"><span class="logo" aria-hidden="true"></span>PC build checker</a>
-<nav class="nav" id="nav" aria-label="Pages"><a href="#build" data-go="build">Build</a><a href="#games" data-go="games">Games</a><a href="#work" data-go="work">Creative &amp; work</a><a href="#power" data-go="power">Power &amp; heat</a><a href="#about" data-go="about">About</a></nav>
+<nav class="nav" id="nav" aria-label="Pages"><a href="#build" data-go="build">Build</a><a href="#games" data-go="games">Games</a><a href="#work" data-go="work">Creative &amp; work</a><a href="#power" data-go="power">Power &amp; heat</a><a href="#upgrade" data-go="upgrade">Upgrades</a><a href="#compare" data-go="compare">Compare</a><a href="#about" data-go="about">About</a></nav>
 <div class="bact2"><label class="thm"><span class="sm mut thl">Theme</span><select id="theme" aria-label="Colour theme"><option value="">Midnight</option><option value="carbon">Carbon</option><option value="light">Light</option></select></label>
 <div class="bact"><button class="btn sm2" id="copy">Copy summary</button><span class="copied" id="copied" role="status"></span></div></div>
 </div></header>
@@ -224,10 +247,10 @@ footer.mini{border-top:1px solid var(--ln);padding:18px max(4vw,16px) 90px;font-
 
 <main>
 <section class="page band" id="sec-build" data-page="build"><div class="in">
-<div class="pghead"><div><p class="eyebrow">01 · Build</p><h1>Build your PC</h1><p class="mut">Pick each part, or start from an example. Every change is checked right away.</p></div><div class="pre" id="presets" aria-label="Example builds"></div></div>
+<div class="pghead"><div><p class="eyebrow">01 · Build</p><h1>Build your PC</h1><p class="mut">Pick each part, or start from an example. Every change is checked right away.</p></div><div class="pgact"><div class="pre" id="presets" aria-label="Example builds"></div><button class="btn sm2 shr" id="share">Share build link</button><span class="copied" id="shared" role="status"></span></div></div>
 <div class="top">
 <div class="stage">
-<div class="pic"><div class="vt"><div class="seg" id="vmode" role="group" aria-label="View"><button data-v="real">Realistic</button><button data-v="3d" class="on">3D</button><button data-v="2d">Plan</button></div><div class="seg" id="finish" role="group" aria-label="Case colour"><button data-f="black" class="on" aria-label="Black case"><i class="sw" style="background:#16191d"></i>Black</button><button data-f="white" aria-label="White case"><i class="sw" style="background:#e9edf1"></i>White</button></div><button class="btn sm2" id="assemble">Assemble</button><button class="btn sm2 on" id="labtg" aria-label="Show part labels">Labels</button></div><div id="v3"><span class="sm mut" id="v3hint">Drag to turn · scroll to zoom</span><canvas id="c3" aria-label="3D model of the chosen PC build"></canvas><div id="labs"></div></div><svg id="rig" hidden viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg></div>
+<div class="pic"><div class="vt"><div class="seg" id="vmode" role="group" aria-label="View"><button data-v="real">Realistic</button><button data-v="3d" class="on">3D</button><button data-v="2d">Plan</button></div><div class="seg" id="finish" role="group" aria-label="Case colour"><button data-f="black" class="on" aria-label="Black case"><i class="sw" style="background:#16191d"></i>Black</button><button data-f="white" aria-label="White case"><i class="sw" style="background:#e9edf1"></i>White</button></div><button class="btn sm2" id="assemble">Assemble</button><button class="btn sm2" id="guidebtn">Build guide</button><button class="btn sm2 on" id="labtg" aria-label="Show part labels">Labels</button></div><div id="v3"><span class="sm mut" id="v3hint">Drag to turn · scroll to zoom</span><canvas id="c3" aria-label="3D model of the chosen PC build"></canvas><div id="labs"></div></div><svg id="rig" hidden viewBox="0 0 400 430" role="img" aria-label="Drawing of the chosen PC build inside its case"></svg><div class="guide" id="guide" hidden><div class="gh"><span class="sm mut" id="gstep"></span><button class="advx" id="gx" aria-label="Close build guide">×</button></div><h3 id="gt"></h3><p id="gd"></p><div class="gn"><button class="btn sm2" id="gp">Back</button><div class="gdots" id="gdots"></div><button class="btn sm2 on" id="gnx">Next</button></div></div></div>
 <div class="kpis" id="kpis"></div>
 </div>
 <div class="side">
@@ -270,8 +293,21 @@ footer.mini{border-top:1px solid var(--ln);padding:18px max(4vw,16px) 90px;font-
 </div></section>
 
 
+<section class="page band" id="sec-upgrade" data-page="upgrade"><div class="in">
+<p class="eyebrow">05 · Upgrade planner</p>
+<h2>Best upgrades for this PC</h2>
+<p class="mut" id="upsub">Set the builder to the PC you own now. This ranks single upgrades by how much faster games get for each rupee, at your chosen resolution and preset.</p>
+<div class="ctl"><div class="seg" id="upgoal" role="group" aria-label="Upgrade goal"><button data-g="game" class="on">For gaming</button><button data-g="work">For rendering and editing</button></div><label class="tg">Budget up to <select id="upbud" aria-label="Upgrade budget"><option value="0">Any</option><option value="30000">NPR 30,000</option><option value="60000">NPR 60,000</option><option value="100000">NPR 1,00,000</option><option value="150000">NPR 1,50,000</option><option value="250000">NPR 2,50,000</option></select></label></div>
+<div class="ups" id="ups"></div>
+</div></section>
+<section class="page band" id="sec-compare" data-page="compare"><div class="in">
+<p class="eyebrow">06 · Compare</p>
+<h2>Compare two builds</h2>
+<p class="mut" id="cmpsub">Pin a build, change parts in the builder, and see both side by side.</p>
+<div id="cmp"></div>
+</div></section>
 <section class="page band" id="sec-about" data-page="about"><div class="in foot">
-<p class="eyebrow">05 · About</p>
+<p class="eyebrow">07 · About</p>
 <h2>About the estimates</h2><h3>How the estimates work</h3>
 <p>Every graphics card and processor carries a relative performance index built from averages of public review benchmarks (Tom's Hardware, TechPowerUp, GameGPU, Blender Open Data, PugetBench). Each game stores the frame rate a top card reaches when nothing else holds it back, plus how fast the best gaming CPU can feed it. Your build's FPS is the lower of the two, scaled by your parts' indexes, then cut if VRAM or system RAM is short or the RAM runs single-channel. Temperatures come from CPU power against the cooler's capacity, case airflow and room temperature; power draw adds each part's typical and peak watts.</p>
 <p>Expect about ±10 to 15% for common parts at sensible settings, and wider (marked "rough") when memory runs short or for very old or very new parts. Numbers are not measured on your exact build, and drivers and game patches move them. Part specs show typical retail models; check your exact model's length and height before buying.</p>
@@ -1275,7 +1311,11 @@ const V3=(()=>{
   $('finish').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f==finish));if(ok)paint();
   let v0='3d';try{v0=localStorage.getItem('pcb-view')||'3d'}catch(e){}
   setMode(ok?v0:'2d');
-  return {update,theme:()=>{if(HQ)studio()}};
+  function stage(vis,drop){if(!ok)return;if(mode=='2d')setMode('3d');ORDER.forEach(k=>{if(groups[k]){groups[k].visible=vis.includes(k);delete drops[k];groups[k].position.y=0}});
+    if(drop&&groups[drop]&&!RM){drops[drop]={t0:performance.now()+60,h:drop=='case'?0:320};groups[drop].visible=false}
+    ctl.autoRotate=false;ren.shadowMap.needsUpdate=true;dirty=true;wrap.classList.toggle('guiding',vis.length<ORDER.length)}
+  function unstage(){if(!ok)return;ORDER.forEach(k=>{if(groups[k])groups[k].visible=true});ren.shadowMap.needsUpdate=true;dirty=true;wrap.classList.remove('guiding')}
+  return {update,stage,unstage,theme:()=>{if(HQ)studio()}};
 })();
 
 // ---------- RENDER: MAIN ----------
@@ -1725,7 +1765,7 @@ Rules:
 })();
 
 // ---------- PAGES ----------
-const PAGES=['build','games','work','power','about'];
+const PAGES=['build','games','work','power','upgrade','compare','about'];
 function mark(pg){$('nav').querySelectorAll('a').forEach(a=>{const on=a.dataset.go==pg;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
 function go(pg,smooth=true){if(!PAGES.includes(pg))pg='build';const el=$('sec-'+pg);
   document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px');
@@ -1752,6 +1792,129 @@ $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy was blocked by the browser'}
   setTimeout(()=>$('copied').textContent='',2500);
 });
+
+// ---------- SHARE LINK ----------
+const SHARE_BASE='https://bibhushitdhungana.github.io/pc-build-checker/';
+const KEYS=['cpu','mb','ram','gpu','d1','d2','psu','cool','case'];
+function shareUrl(){const code=KEYS.map(k=>S.p[k]).join('~')+'~'+S.res+'~'+S.pst;const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:SHARE_BASE;return base+'#b='+encodeURIComponent(code)}
+(function readShare(){const m=location.hash.match(/^#b=(.+)$/);if(!m)return;try{const v=decodeURIComponent(m[1]).split('~');const L={cpu:CPUS,mb:BOARDS,ram:RAMS,gpu:GPUS,d1:DRIVES,d2:DRIVES,psu:PSUS,cool:COOLERS,case:CASES};
+  KEYS.forEach((k,i)=>{if(L[k].some(x=>x.id==v[i]))S.p[k]=v[i]});if(RES[+v[9]])S.res=+v[9];if(PST[v[10]])S.pst=v[10];history.replaceState(null,'','#build')}catch(e){}})();
+$('share').addEventListener('click',async()=>{const u=shareUrl();try{await navigator.clipboard.writeText(u);$('shared').textContent='Link copied'}catch(e){prompt('Copy this link',u)}setTimeout(()=>$('shared').textContent='',2600)});
+
+// ---------- SHARED METRICS ----------
+function storyAvg(b){const a=GAMES.filter(g=>!g.es).map(gm=>gameFps(b,gm,S.res,S.pst)).filter(Boolean).map(f=>f.fps);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function blTime(b){const g=b.gpu;const gs=g.id=='none'?0:g.bl,cs=b.cpu.mc*5.5;return 150000/Math.max(1,gs,cs)}
+function withParts(ch,fn){const save={...S.p},rt=S.rt,up=S.up;Object.assign(S.p,ch);let r;try{r=fn(B())}finally{S.p=save;S.rt=rt;S.up=up}return r}
+
+// ---------- UPGRADE PLANNER ----------
+const LISTS={cpu:CPUS,mb:BOARDS,ram:RAMS,gpu:GPUS,d1:DRIVES,d2:DRIVES,psu:PSUS,cool:COOLERS,case:CASES};
+let upGoal='game';
+$('upgoal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;upGoal=t.dataset.g;$('upgoal').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==t));drawUp()});
+$('upbud').addEventListener('change',drawUp);
+function score(b){return upGoal=='game'?storyAvg(b):1/blTime(b)}
+function fixPsu(ch){return withParts(ch,b=>{const pw=power(b);const need=b.gpu.tbp>=300;if(b.psu.w*b.psu.use>=pw.rec&&(!need||b.psu.atx3||b.psu.n12||b.psu.p8>=3))return null;
+  return PSUS.filter(x=>x.use==1&&x.w>=pw.rec&&(!need||x.atx3)).sort((a,c)=>a.np-c.np)[0]||null})}
+function fixCool(ch){return withParts(ch,b=>{const R=check(b);if(R.bad.cool!='err'&&!(b.cool.id=='box'&&!b.cpu.box)&&b.cool.cap>=b.cpu.peak*.85)return null;
+  return COOLERS.filter(k=>k.t!='box'&&k.sk.includes(b.cpu.s)&&k.cap>=b.cpu.peak*.9&&(k.t=='aio'?b.case.rad.includes(k.rad):k.h<=b.case.ch)).sort((a,c)=>a.np-c.np)[0]||null})}
+function upgrades(){const b0=B(),base=score(b0);if(!base)return {base,list:[]};const out=[];
+  const add=(kind,ch,label)=>{const ps=fixPsu(ch);if(ps)ch={...ch,psu:ps.id};const co=kind=='cpu'?fixCool(ch):null;if(co)ch={...ch,cool:co.id};
+    const r=withParts(ch,b=>{const R=check(b);if(R.E.length>check(b0).E.length)return null;return {sc:score(b),b}});if(!r)return;
+    const cost=Object.keys(ch).reduce((a,k)=>a+(ch[k]==S.p[k]?0:(LISTS[k].find(x=>x.id==ch[k])||{np:0}).np),0);
+    const gain=(r.sc/base-1)*100;if(gain<3||!cost)return;
+    out.push({kind,ch,label,gain,cost,val:gain/(cost/10000),extra:[ps&&'power supply',co&&'cooler'].filter(Boolean),b:r.b})};
+  // graphics cards
+  GPUS.filter(g=>g.id!='none'&&g.g>(b0.gpu.g||0)).forEach(g=>add('gpu',{gpu:g.id},g.n));
+  // processors: same socket, or a new platform (board + memory) when the socket changes
+  CPUS.filter(c=>c.id!=b0.cpu.id).forEach(c=>{
+    if(c.s==b0.mb.s){add('cpu',{cpu:c.id},c.n);return}
+    const vneed=c.peak>200?3:c.peak>130?2:1;
+    const mb=BOARDS.filter(x=>x.s==c.s&&x.vrm>=vneed&&b0.case.ff.includes(x.ff)).sort((a,z)=>a.np-z.np)[0];if(!mb)return;
+    const ram=mb.mem==b0.ram.t?b0.ram:RAMS.filter(r=>r.t==mb.mem&&r.k<=mb.sl&&r.cap*r.k>=ramTot(b0)).sort((a,z)=>a.np-z.np)[0];if(!ram)return;
+    add('cpu',{cpu:c.id,mb:mb.id,ram:ram.id},`${c.n} + ${mb.n}${ram.id!=b0.ram.id?' + new '+ram.t+' memory':''}`)});
+  // memory
+  RAMS.filter(r=>r.t==b0.ram.t&&r.k<=b0.mb.sl&&r.cap*r.k>ramTot(b0)).forEach(r=>add('ram',{ram:r.id},r.n));
+  const bud=+$('upbud').value;let l=out.filter(x=>!bud||x.cost<=bud);
+  // keep the best option per kind of upgrade, plus the next best ones overall
+  l.sort((a,z)=>z.val-a.val);const pick=[],seen={};
+  for(const x of l){const k=x.kind+(x.ch.mb?'+plat':'');if((seen[k]||0)>=2)continue;seen[k]=(seen[k]||0)+1;pick.push(x);if(pick.length>=6)break}
+  const big=l.slice().sort((a,z)=>z.gain-a.gain)[0];if(big&&!pick.includes(big))pick.push(Object.assign(big,{biggest:1}));
+  return {base,list:pick}}
+function drawUp(){const {base,list}=upgrades(),b=B();
+  if(!base){$('ups').innerHTML=`<p class="mut">${upGoal=='game'?'This build has no graphics to run games, so add a graphics card first.':'No estimate for this build.'}</p>`;return}
+  const unit=upGoal=='game'?`FPS at ${RES[S.res].l} ${S.pst}`:'faster Blender renders';
+  $('upsub').textContent=`Your PC now: ${upGoal=='game'?`about ${r0(base)} FPS average at ${RES[S.res].l} ${S.pst}`:`about ${fmtT(blTime(b))} per Blender sample frame`}. Upgrades are ranked by speed gained for each NPR 10,000.`;
+  if(!list.length){$('ups').innerHTML='<p class="mut">No single upgrade in the parts list makes this build at least 3% faster within that budget.</p>';return}
+  $('ups').innerHTML=list.map((x,i)=>{const kn={gpu:'Graphics card',cpu:x.ch.mb?'Processor and platform':'Processor',ram:'Memory'}[x.kind];
+    const after=upGoal=='game'?`${r0(base)} → <b>${r0(storyAvg(x.b))} FPS</b>`:`${fmtT(blTime(b))} → <b>${fmtT(blTime(x.b))}</b>`;
+    return `<div class="up${i==0?' top1':''}"><div><div class="sm">${kn}${i==0?'<span class="badge">Best value</span>':''}${x.biggest?'<span class="badge">Biggest jump</span>':''}</div><h3>${esc(x.label)}</h3>
+    <div class="meta"><span>${after}</span><span>Cost <b>NPR ${x.cost.toLocaleString('en-IN')}</b></span><span>${x.val.toFixed(1)}% per NPR 10,000</span>${x.extra.length?`<span>Includes a new ${x.extra.join(' and ')}</span>`:''}</div></div>
+    <div class="rt"><div class="gain">+${r0(x.gain)}%<small>${unit}</small></div><button class="btn sm2" data-up="${i}">Apply to builder</button></div></div>`}).join('');
+  $('ups').querySelectorAll('[data-up]').forEach(bt=>bt.addEventListener('click',()=>{Object.assign(S.p,list[+bt.dataset.up].ch);$('presets').querySelectorAll('.btn').forEach(x=>x.classList.remove('on'));render();bt.textContent='Applied';}))}
+
+// ---------- COMPARE ----------
+let pinA=null;try{pinA=JSON.parse(localStorage.getItem('pcb-pin')||'null')}catch(e){}
+function metrics(b){const t=total(b),pw=power(b),ct=cpuTemp(b,b.cpu.gp),gt=gpuTemp(b),R=check(b);
+  return {price:t.sum,avg:storyAvg(b),games:GAMES.map(gm=>{const f=gameFps(b,gm,S.res,S.pst);return f?f.fps:0}),watts:pw.game,psu:pw.rec,ct:ct?ct.t:null,gt:gt?gt.t:null,mc:b.cpu.mc,bl:blTime(b),vram:gpuOf(b).vr||0,ram:ramTot(b),E:R.E.length,W:R.W.length}}
+function drawCmp(){const el=$('cmp');
+  if(!pinA){el.innerHTML=`<div class="cmpact"><button class="btn on" id="pin">Pin this build as Build A</button></div><p class="sm mut" style="margin-top:10px">Then change parts in the builder above. The changed build becomes Build B.</p>`;$('pin').onclick=pin;return}
+  const A=withParts(pinA,b=>({b,m:metrics(b)})),Bn={b:B(),m:metrics(B())};
+  const nm=b=>`${esc(b.cpu.n.replace(/ \(.*\)/,''))} + ${b.gpu.id=='none'?'built-in graphics':esc(b.gpu.n)}`;
+  const d=(a,z,fmt,better='hi',pct=true)=>{if(a==null||z==null)return '<td></td>';const diff=z-a;if(Math.abs(diff)<1e-9)return '<td class="d">same</td>';const good=better=='hi'?diff>0:diff<0;const p=pct&&a?` (${diff>0?'+':''}${r0(diff/a*100)}%)`:'';return `<td class="d ${good?'pos':'neg'}">${diff>0?'+':'−'}${fmt(Math.abs(diff))}${p}</td>`};
+  const n=x=>x.toLocaleString('en-IN'),f0=x=>String(r0(x));
+  const row=(l,a,z,fmt,better,pct)=>`<tr><td class="l">${l}</td><td>${a==null?'—':fmt(a)}</td><td>${z==null?'—':fmt(z)}</td>${d(a,z,fmt,better,pct)}</tr>`;
+  const parts=CATS.map(c=>`<tr><td class="l">${c.l}</td><td>${esc(A.b[c.k].n)}</td><td>${esc(Bn.b[c.k].n)}</td><td class="d">${A.b[c.k].id==Bn.b[c.k].id?'':'changed'}</td></tr>`).join('');
+  const a=A.m,z=Bn.m;
+  el.innerHTML=`<div class="cmpwrap"><table class="cmpt"><thead><tr><th></th><th>Build A (pinned)<br><span class="sm mut">${nm(A.b)}</span></th><th>Build B (builder)<br><span class="sm mut">${nm(Bn.b)}</span></th><th>B vs A</th></tr></thead><tbody>
+  <tr class="grp"><td colspan="4">Price and status</td></tr>
+  ${row('Price',a.price,z.price,x=>'NPR '+n(x),'lo')}
+  <tr><td class="l">Compatibility</td><td>${a.E?a.E+' problem(s)':a.W?a.W+' warning(s)':'All good'}</td><td>${z.E?z.E+' problem(s)':z.W?z.W+' warning(s)':'All good'}</td><td></td></tr>
+  <tr class="grp"><td colspan="4">Games at ${RES[S.res].l} ${S.pst}</td></tr>
+  ${row('Average FPS (story games)',a.avg,z.avg,f0,'hi')}
+  ${GAMES.map((gm,i)=>row(esc(gm.n),a.games[i]||null,z.games[i]||null,f0,'hi')).join('')}
+  ${a.avg&&z.avg?`<tr><td class="l">Rupees per FPS</td><td>NPR ${n(r0(a.price/a.avg))}</td><td>NPR ${n(r0(z.price/z.avg))}</td>${d(a.price/a.avg,z.price/z.avg,x=>'NPR '+n(r0(x)),'lo',false)}</tr>`:''}
+  <tr class="grp"><td colspan="4">Work</td></tr>
+  ${row('Blender sample frame',a.bl,z.bl,fmtT,'lo')}
+  ${row('Multi-core score',a.mc,z.mc,f0,'hi')}
+  ${row('Graphics memory',a.vram,z.vram,x=>x+' GB','hi')}
+  ${row('System memory',a.ram,z.ram,x=>x+' GB','hi')}
+  <tr class="grp"><td colspan="4">Power and heat</td></tr>
+  ${row('Power while gaming',a.watts,z.watts,x=>r0(x)+' W','lo')}
+  ${row('CPU temperature',a.ct,z.ct,x=>r0(x)+' °C','lo',false)}
+  ${row('GPU temperature',a.gt,z.gt,x=>r0(x)+' °C','lo',false)}
+  <tr class="grp"><td colspan="4">Parts</td></tr>${parts}
+  </tbody></table></div>
+  <div class="cmpact"><button class="btn sm2" id="pin">Pin the builder as Build A</button><button class="btn sm2" id="loadA">Swap A and B</button><button class="btn sm2" id="unpin">Clear</button></div>`;
+  $('pin').onclick=pin;$('loadA').onclick=()=>{const cur={...S.p};S.p={...S.p,...pinA};pinA=cur;savePin();render();go('build')};$('unpin').onclick=()=>{pinA=null;savePin();drawCmp()}}
+function savePin(){try{localStorage.setItem('pcb-pin',JSON.stringify(pinA))}catch(e){}}
+function pin(){pinA={...S.p};savePin();drawCmp()}
+{const _r2=render;render=function(){_r2();drawUp();drawCmp()}}
+
+// ---------- BUILD GUIDE ----------
+const GUIDE=(()=>{let i=-1,steps=[];
+  function make(){const b=B(),c=b.cpu,m=b.mb,r=b.ram,k=b.cool,g=b.gpu,p=b.psu,n=Math.min(r.k,m.sl),st=[];
+    const lga=!c.s.startsWith('AM')||c.s=='AM5';
+    st.push({k:'case',v:['case'],t:'Get the case ready',d:`Lay the ${b.case.n} on its side and take off both side panels. Check that the brass standoffs line up with the ${m.ff} holes in the ${m.n}. Ground yourself by touching bare metal before handling parts.`});
+    st.push({k:'mb',v:['case','mb'],t:'Fit the processor and mount the board',d:`${lga?`Open the ${c.s} socket lever, line up the small triangle on the ${c.n} with the one on the socket, lay it in without sliding it, and close the lever.`:`Lift the AM4 socket lever, line up the gold triangle, and let the ${c.n} drop onto the pins without pushing.`} It is easiest to do this, the RAM, the SSD and the cooler with the board out of the case. Then fit the I/O shield if it isn't built in, and screw the board onto the standoffs.`});
+    if(b.d1.t=='nvme')st.push({k:'d1',v:['case','mb','d1'],t:'Install the M.2 SSD',d:`Take off the top M.2 heatsink, slide the ${b.d1.n} into the slot at about 30 degrees, press it down and fix it with the screw or latch. Peel the film off the heatsink pad before putting it back.`});
+    st.push({k:'ram',v:['case','mb','d1','ram'],t:'Insert the memory',d:`${n==2&&m.sl==4?'Use slots A2 and B2 (the 2nd and 4th from the processor) for dual-channel.':`Fill ${n} slot${n>1?'s':''} as the board manual shows.`} Line up the notch, open the clips, and press each ${r.t} stick until both ends click. Turn on ${r.t=='DDR5'?'EXPO/XMP':'XMP/DOCP'} in the BIOS later to get the full ${r.sp} MT/s.`});
+    st.push({k:'cool',v:['case','mb','d1','ram','cool'],t:'Mount the CPU cooler',d:k.id=='box'?`The boxed cooler has paste already on it. Place it on the processor, tighten the screws in a cross pattern, and plug its fan into the CPU_FAN header.`:k.t=='aio'?`Mount the ${k.rad} mm radiator at the top with the fans blowing out. Apply a pea-sized dot of paste if the pump has none, screw the pump down evenly, and plug the pump into AIO_PUMP and the fans into CPU_FAN.`:`Fit the mounting bracket, put a pea-sized dot of thermal paste in the middle of the processor, set the ${k.n.split(' (')[0]} on top with the fans blowing toward the rear exhaust, and tighten evenly. Plug the fan into CPU_FAN.`});
+    st.push({k:'psu',v:['case','mb','d1','ram','cool','psu'],t:'Install the power supply',d:`Slide the ${p.n} into the bottom bay with its fan facing down, toward the dust filter. Screw it in from the back. ${p.atx3?'Keep its 12V-2x6 cable handy for the graphics card.':''}`});
+    if(b.d2.t!='none')st.push({k:'d2',v:['case','mb','d1','ram','cool','psu','d2'],t:'Install the second drive',d:b.d2.t=='nvme'?`Fit the ${b.d2.n} in the next M.2 slot the same way as the first.`:`Mount the ${b.d2.n} in a drive bay or sled. Connect a SATA data cable to the board and a SATA power cable from the power supply.`});
+    if(g.id!='none')st.push({k:'gpu',v:ORDER_ALL,t:'Install the graphics card',d:`Remove ${g.sl>2.5?'three':'two'} rear slot covers, open the latch on the top PCIe x16 slot, and press the ${g.n} in until it clicks. Screw the bracket in. Connect ${g.pw[0]=='12v'?'the 12V-2x6 cable all the way in, with no sharp bend near the plug':`${g.pw[1]} separate 8-pin PCIe cable${g.pw[1]>1?'s':''}`}.`});
+    st.push({k:null,v:ORDER_ALL,t:'Cables and first start',d:`Connect the 24-pin cable to the board and the 8-pin CPU cable at the top left, then the front panel, USB and fan headers. Tidy cables behind the tray, close the panels, and enter the BIOS on first boot to check that the processor, memory and drives show up.`});
+    return st}
+  const ORDER_ALL=['case','mb','psu','ram','cool','d1','d2','gpu'];
+  function show(){const s2=steps[i];$('gstep').textContent=`Step ${i+1} of ${steps.length}`;$('gt').textContent=s2.t;$('gd').textContent=s2.d;
+    $('gdots').innerHTML=steps.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');$('gp').disabled=i==0;$('gnx').textContent=i==steps.length-1?'Finish':'Next';
+    V3.stage(s2.v,s2.k)}
+  function start(){steps=make();i=0;$('guide').hidden=false;show()}
+  function end(){$('guide').hidden=true;i=-1;V3.unstage()}
+  $('guidebtn').addEventListener('click',()=>{if(i>=0)end();else start()});
+  $('gx').addEventListener('click',end);$('gp').addEventListener('click',()=>{if(i>0){i--;show()}});
+  $('gnx').addEventListener('click',()=>{if(i<steps.length-1){i++;show()}else end()});
+  return {active:()=>i>=0,end};
+})();
+{const _r3=render;render=function(){if(GUIDE.active())GUIDE.end();_r3()}}
 
 render();
 }
